@@ -10,6 +10,7 @@ flowchart TB
         HTML["index.html<br/>escena Three.js, FIFO, inspector"]
         CAT["js/catalogo.js<br/>catálogo local, reconocimiento estricto"]
         REG["js/reglas.js<br/>validación y aplicación de reglas"]
+        ASIS["js/asistente.js<br/>solicitud explícita de plan"]
         CFG["config.js<br/>API_URL, TIMEOUT_MS"]
         LS[("localStorage")]
         HTML --> CAT
@@ -22,12 +23,20 @@ flowchart TB
         FURL["Function URL<br/>GET, auth NONE, CORS exacto"]
         LAM["lambda_function.py<br/>Scan paginado, caché 300 s"]
         DDB[("mefood-reglas")]
+        AFURL["Function URL<br/>asistente POST"]
+        ALAM["mefood-asistente<br/>filtra y ordena"]
+        BR["Amazon Bedrock<br/>Nova Lite · us-east-2"]
         FURL --> LAM --> DDB
+        AFURL --> ALAM --> BR
     end
     REG -- "GET, 3,5 s de límite" --> FURL
+    HTML -- "solo al pulsar botón<br/>modo + producto y días" --> ASIS --> AFURL
+    BR -- "texto del plan" --> ALAM --> AFURL --> ASIS
 ```
 
-`js/reglas.js` es el único módulo que habla con AWS y **no recibe el inventario**. `js/inventario.js` aplica las reglas a los ítems guardados, en memoria, sin red ni almacenamiento propio. Ambos están conectados a `index.html` y probados contra una API simulada, no contra AWS.
+`js/reglas.js` solicita las reglas generales y **no recibe el inventario**. `js/asistente.js` realiza la solicitud puntual del plan. `js/inventario.js` aplica las reglas a los ítems guardados, en memoria, sin red ni almacenamiento propio. La Function URL de reglas entrega datos generales; la Function URL de asistente recibe un modo (`casa` o `negocio`) y una lista de `producto` y `dias` solo cuando la persona pulsa «¿Qué como hoy?» o «Plan de hoy».
+
+La Lambda `mefood-asistente` valida la entrada, elimina elementos vencidos y ordena los vigentes por días restantes. Envía a Amazon Bedrock Nova Lite la lista con producto y días y devuelve el texto. La prioridad la resuelve el código; el modelo solo redacta. La conexión y prueba en AWS us-east-2 fueron confirmadas por el propietario. Si la llamada falla, el navegador presenta la lista priorizada local.
 
 ## Flujo de arranque
 
@@ -57,8 +66,8 @@ El arrastre empieza en una ficha HTML, fuera del lienzo, y captura el puntero. O
 
 ## Datos
 
-Contrato de reglas y validaciones: `design.md` §2. Reglas publicadas hoy: ninguna.
+Contrato de reglas y validaciones: `design.md` §2. Contrato del asistente: `backend/asistente_function.py`.
 
 ## No incluido
 
-Registro de usuarios, Bedrock, API Gateway, EC2, RDS, NAT Gateway, y cualquier dato de inventario en AWS.
+Registro de usuarios, API Gateway, EC2, RDS, NAT Gateway y el inventario completo en AWS. Bedrock se usa únicamente para redactar planes a solicitud explícita.

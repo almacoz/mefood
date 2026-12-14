@@ -170,7 +170,7 @@ La lógica nueva va en módulos separados, probables sin navegador. `index.html`
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `config.js` | `API_URL` y `TIMEOUT_MS = 3500`. Archivo público, sin secretos. `API_URL` vacío significa modo local sin petición. |
+| `config.js` | `API_URL` y `TIMEOUT_MS = 8000`. Archivo público, sin secretos. `API_URL` vacío significa modo local sin petición. |
 | `js/reglas.js` | Funciones puras: `validarRespuesta`, `validarRegla`, `aplicarReglas` y `cargarReglas` (con `AbortController`). No importa estado de la app. |
 | `index.html` | Ganchos: importar los módulos, arrancar la carga sin bloquear el `boot`, actualizar el indicador y la fila de fuente del inspector. |
 
@@ -185,7 +185,7 @@ sequenceDiagram
     participant R as js/reglas.js
     participant F as Function URL
     B->>UI: carga localStorage, catálogo local, render
-    B->>R: cargarReglas(API_URL, 3500 ms)
+    B->>R: cargarReglas(API_URL, 8000 ms)
     R->>F: GET (sin datos)
     alt Respuesta válida a tiempo
         F-->>R: {"reglas": [...]}
@@ -224,7 +224,7 @@ Seguridad al pintar:
 ```
 GET <API_URL>
   sin cuerpo · sin parámetros · sin cabeceras personalizadas
-  credentials: 'omit' · signal: AbortController (3500 ms)
+  credentials: 'omit' · signal: AbortController (8000 ms)
 ```
 
 Sin cabeceras personalizadas, el navegador no hace petición preflight. La validación incluye código HTTP 200, `Content-Type` JSON, `{ reglas: [...] }` y un límite de tamaño razonable.

@@ -74,9 +74,9 @@ test('timeout: la petición se cancela a los 3,5 s configurados y devuelve modo 
   assert.ok(ms >= 100 && ms < 400, `tardó ${ms} ms`);
 });
 
-test('la configuración por defecto usa 3500 ms', () => {
+test('la configuración por defecto usa 8000 ms (arranque en frío de la Lambda)', () => {
   const fuente = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../config.js'), 'utf8');
-  assert.match(fuente, /TIMEOUT_MS:\s*3500/);
+  assert.match(fuente, /TIMEOUT_MS:\s*8000/);
   // El config.js del repositorio es público: puede estar vacío (modo local) o apuntar a una Function URL https sin parámetros ni credenciales.
   const url = (fuente.match(/API_URL:\s*'([^']*)'/) || [])[1];
   assert.notEqual(url, undefined, 'API_URL debe existir');
