@@ -90,13 +90,16 @@ APROBADAS = [
          conds=[("refrigerado", "DOP_Refrigerate", None, False, False)],
          obs="no existe una fila «Espinaca»; se usa «Lechuga · Hojas, espinacas», que nombra la espinaca en el subtítulo.",
          decision="La fila 291 nombra espinacas (subtítulo y palabra clave «spinach»). Se descarta la 415 «Bolsa de Vegetales» (verdura embolsada, otro producto).",
-         confirmar="Dos filas nombran la espinaca (291 y 415). Ambas dan el mismo extremo inferior, así que el valor no cambia con la elección; aun así la asociación se apoya en un subtítulo."),
+         confirmar="Dos filas nombran la espinaca (291 y 415). Ambas dan el mismo extremo inferior, así que el valor no cambia con la elección; aun así la asociación se apoya en un subtítulo.",
+         confirmada="Confirmado por el propietario (2026-12-14): se mantiene en 3 días con la fila 291. La fila 415 (verdura embolsada) también da 3 días como extremo inferior, pero sus 3–5 días cuentan desde la fecha impresa en la bolsa, no desde la compra: coincide el número, no la base, así que no es una segunda fuente del mismo dato."),
     dict(producto="Pan tajado", id=195, nombre="productos de pan, comerciales", sub="incluyendo pan de molde, pan sin levadura, rollos y panecilloss",
          termino=r"\bpan\b", match="agrupada",
          conds=[("ambiente", "DOP_Pantry", "Refrigerate_After_Opening", True, True)],
          obs="la fila agrupa «Productos de pan, comerciales» (pan de molde, pan sin levadura, rollos y panecillos); se aplica a Pan tajado.",
          decision="Pan comercial de molde (id 195). Se descartan pan integral (460, 461), pan casero (574), pan rallado (643) y mezclas.",
-         confirmar="La fila 461 «Pan integral · Horneado comercialmente, rebanado» también describe pan rebanado comercial y da un valor distinto (ver alternativas). El catálogo no distingue pan integral de pan de molde."),
+         confirmar="La fila 461 «Pan integral · Horneado comercialmente, rebanado» también describe pan rebanado comercial y da un valor distinto (ver alternativas). El catálogo no distingue pan integral de pan de molde.",
+         confirmada="Confirmado por el propietario (2026-12-14): se mantiene Pan tajado en 14 días. Criterio del propietario: la fila 195 es pan de molde comercial y la 461 es pan integral. El archivo no atribuye la diferencia a ese motivo (solo dice que el pan casero dura menos por la falta de conservantes): es un juicio del propietario, no un dato de FoodKeeper.",
+         advertencia="Abierta: las filas 461 y 460 aconsejan NO refrigerar el pan (se seca y se pone rancio). La 195, la que usa la regla, da 2–3 semanas refrigerado tras abrir, y por eso la regla tiene `refrigerateOnOpen` verdadero: MeFood mueve el pan abierto a la nevera. Es un asunto de calidad, no de seguridad. Pendiente de decisión del propietario."),
 ]
 
 RETIRADA = dict(producto="Huevos", id=21, campo="DOP_Refrigerate")
@@ -199,7 +202,8 @@ def verificar(libro, productos):
                 alts += [dict(a, cond=cond) for a in alternativas(productos, ap, cond, c[3])]
         informe.append(dict(producto=ap["producto"], id=ap["id"], fila=nombre_fila(fila), via="nombre" if en_nombre else "subtítulo",
                             otras=[f"{pid} {str(productos[pid]['Name']).strip()}" for pid in otras[:8]], n_otras=len(otras), decision=ap["decision"],
-                            alternativas=alts, depende=any(a["difiere"] for a in alts), confirmar=ap.get("confirmar", "")))
+                            alternativas=alts, depende=any(a["difiere"] for a in alts), confirmar=ap.get("confirmar", ""),
+                            confirmada=ap.get("confirmada", ""), advertencia=ap.get("advertencia", "")))
     return errores, informe
 
 
@@ -280,12 +284,22 @@ def documento(libro, productos, reglas, informe):
         dep = "**sí**" if i["depende"] else "no"
         a(f"| {i['producto']} | {i['id']} · {i['fila']} | {i['via']} | {alts} | {dep} | {i['decision']} |")
     dependen = [i["producto"] for i in informe if i["depende"]]
-    confirmar = [i for i in informe if i["confirmar"]]
+    por_confirmar = [i for i in informe if i["confirmar"] and not i["confirmada"]]
+    confirmadas = [i for i in informe if i["confirmada"]]
+    abiertas = [i for i in informe if i["advertencia"]]
     a("")
-    a(f"**Resultado.** El valor depende de la fila elegida en: {', '.join(dependen) if dependen else 'ninguno'}. En cada caso la elección está registrada como decisión del propietario (arriba), pero esa dependencia es lo que hay que confirmar, no lo que se puede dar por resuelto.")
-    if confirmar:
-        a("\n**Asociaciones que requieren tu confirmación explícita antes de dar por completadas las reglas:**\n")
-        for i in confirmar:
+    a(f"**Resultado.** El valor depende de la fila elegida en: {', '.join(dependen) if dependen else 'ninguno'}. En cada caso la elección está registrada como decisión del propietario (arriba).")
+    if confirmadas:
+        a("\n**Asociaciones confirmadas por el propietario (2026-12-14):**\n")
+        for i in confirmadas:
+            a(f"- **{i['producto']}**: {i['confirmada']}")
+    if abiertas:
+        a("\n**Advertencias abiertas (no cambian ningún número):**\n")
+        for i in abiertas:
+            a(f"- **{i['producto']}**: {i['advertencia']}")
+    if por_confirmar:
+        a("\n**Asociaciones que aún requieren confirmación explícita:**\n")
+        for i in por_confirmar:
             a(f"- **{i['producto']}**: {i['confirmar']}")
     a("")
     h = productos[RETIRADA["id"]]

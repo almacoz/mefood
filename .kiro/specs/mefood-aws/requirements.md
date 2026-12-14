@@ -230,7 +230,7 @@ Criterios de aceptación:
 1. El archivo `https://www.fsis.usda.gov/shared/data/ES/foodkeeper.json` se descarga **a mano con el navegador** y se guarda **fuera del repositorio**. No se automatiza la descarga ni se eluden controles de acceso (el servidor devuelve 403 a scripts).
 2. Con el archivo disponible se revisan las coincidencias producto por producto con el catálogo local y se construye `data/reglas.json` con valores y fuentes verificados por una persona, con el campo `consultado`.
 3. **Hecho el 2026-12-14:** el archivo era la versión interna 128 del 2018-09-06 (no una edición de 2025). Se generó `data/reglas.json` con **14 reglas para 12 productos**, solo las aprobadas por el propietario. Los otros 10 productos pendientes y Huevos no tienen regla numérica. Detalle en `docs/revision-foodkeeper.md`.
-4. Quedan **asociaciones por confirmar** (R22.6) antes de dar las reglas por completadas.
+4. Las asociaciones por confirmar (R22.8) quedaron **confirmadas por el propietario el 2026-12-14**. Sigue abierta una advertencia sobre refrigerar el pan (R22.9).
 
 ## R20. Reglas por producto y condición de almacenamiento (D-14, aprobada)
 
@@ -270,7 +270,8 @@ Criterios de aceptación:
 5. Se documenta que Data.gov muestra una actualización del catálogo en 2025 pero el archivo es de 2018. **No se describe como una edición de 2025.**
 6. La interpretación de «DOP» como *Date of Purchase* se registra como interpretación corroborada externamente, **pendiente de confirmación en la documentación oficial de FSIS**.
 7. El script reproducible verifica cada asociación producto-fila (la fila debe nombrar al producto; si hay otras filas candidatas debe existir una decisión registrada) y aborta sin escribir si falla. Informa cuándo el valor depende de la fila elegida.
-8. **Asociaciones por confirmar antes de dar por completadas las reglas:** Pan tajado (la fila 461, pan rebanado comercial, da 3 días frente a 14), Espinaca (dos filas la nombran), y las que dependen de la presentación elegida (Cebolla seca, Zanahoria regular).
+8. **Asociaciones confirmadas por el propietario el 2026-12-14:** Pan tajado se mantiene en 14 días (fila 195, pan de molde comercial; la 461 es pan integral y da 3 días: criterio del propietario, no del archivo) y Espinaca en 3 días (fila 291; la 415 coincide en el número pero cuenta desde la fecha de la bolsa). Cebolla seca y Zanahoria regular dependen de la presentación elegida y esa elección está registrada.
+9. **Advertencia abierta (no cambia números):** las filas 460 y 461 aconsejan no refrigerar el pan (se seca y se pone rancio), y la regla de Pan tajado manda el pan abierto a la nevera (`refrigerateOnOpen`), como indica la fila 195. Es un asunto de calidad. Decisión del propietario pendiente.
 
 ## Fuera de alcance en la fase 1
 

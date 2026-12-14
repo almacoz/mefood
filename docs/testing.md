@@ -54,7 +54,7 @@ PASS = ejecutada con evidencia. Solo se indica PASS lo que se ejecutó.
 | QA-05 | Clasificación FIFO | **PASS (parcial)** | Cubierto el frente/fondo tras añadir una segunda unidad. `+1 Día` y «Rotar FIFO» sin prueba propia. |
 | QA-06 | Inspector | **PASS (parcial)** | Usado en identidad (consumir y desechar). Abrir y «Al frente» solo en la prueba de compatibilidad (abrir). |
 | QA-07 | Fuente y URL visibles | **PASS (reglas simuladas)** | Con reglas de prueba: fuente, URL (`https`, `rel=noopener`) y «Sin fuente verificada» para el resto, incluida «Papaya». No hay reglas reales verificadas. |
-| QA-08 | Reglas desde AWS | **BLOCKED** | Sin recursos AWS. El flujo completo está probado contra una API simulada. |
+| QA-08 | Reglas desde AWS | **PASS, verificada por el propietario** | La tabla de us-east-2 tiene clave `producto` + `condicion` y las 14 reglas, y la Function URL responde: según el propietario (2026-12-14). **Yo no lo he verificado**: no tengo acceso a la cuenta y no llamé a la URL. No hay una prueba automática contra la URL real, a propósito (las pruebas no llaman a AWS). El flujo completo sí está probado contra una API simulada |
 | QA-09 | Modo local si AWS falla | **PASS** | `reglas.spec.js`: HTTP 500 y 403, JSON roto, tipo incorrecto, formato inesperado, lista vacía, reglas inválidas, productos inexistentes y red caída. Inventario idéntico. |
 | QA-10 | Timeout de 3,5 s | **PASS** | Respuesta a los 6 s: «Modo local» a los 4,6 s y la tardía se ignora. No medido con red real. |
 | QA-11 | Persistencia en `localStorage` | **PASS** | `dnd.spec.js` (recarga conserva lo guardado) y `identidad.spec.js` (formato). |

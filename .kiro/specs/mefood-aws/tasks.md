@@ -114,7 +114,7 @@ Estados: **PASS**, **FAIL**, **BLOCKED**, **PENDIENTE** (todavía no ejecutada).
 | QA-05 | Clasificación FIFO | Dos unidades del mismo producto: la más urgente al frente. `+1 Día` y `Rotar FIFO` reordenan. | PENDIENTE | |
 | QA-06 | Inspector de alimentos | Seleccionar muestra nombre, zona, tiempo y acciones. Abrir, al frente y consumir funcionan. | PENDIENTE | |
 | QA-07 | Fuente y URL visibles | **PASS (reglas simuladas)** | Con reglas de prueba interceptadas: fuente, URL (`https`, `rel=noopener`) y «Sin fuente verificada» para el resto, incluida «Papaya». **No hay reglas reales verificadas todavía.** |
-| QA-08 | Reglas cargadas desde AWS | **BLOCKED** | Sin recursos AWS. El flujo completo está probado contra una API simulada (indicador «Reglas: AWS», inventario actualizado). |
+| QA-08 | Reglas cargadas desde AWS | Con la API real, indicador «Reglas: AWS» y valores de AWS aplicados. | **PASS (verificada por el propietario)** | según el propietario (2026-12-14). **Yo no lo he verificado**: no tengo acceso a la cuenta y no llamé a la URL. Probado antes contra una API simulada |
 | QA-09 | Modo local cuando AWS falla | **PASS** | `reglas.spec.js`: HTTP 500 y 403, JSON roto, tipo incorrecto, formato inesperado, lista vacía, reglas inválidas, productos inexistentes y red caída → «Modo local», inventario idéntico, sin clave de reglas. |
 | QA-10 | Timeout de 3,5 s | **PASS** | Con respuesta a los 6 s: «Modo local» a los 4,6 s y la respuesta tardía se ignora. Unitaria con tiempos cortos. No medido con red real. |
 | QA-11 | Persistencia en `localStorage` | Añadir, recargar y comprobar que el inventario sigue. | PENDIENTE | |
@@ -152,7 +152,7 @@ Notas: T-05 y T-06 se probaron con un DynamoDB simulado, no en AWS. T-24 y T-25 
 
 - [x] **T-30** Indicador «Reglas: AWS / Modo local» bajo el eslogan (D-02) y carga de reglas al arrancar sin bloquear la cocina. *Verificado:* nueve tipos de fallo, timeout con respuesta tardía y petición sin datos. *Sin verificar tras reescribirlas:* las pruebas de disposición a 360–1280 px (QA-20).
 - [x] **T-31** Reglas verificadas sobre el inventario existente (D-03): `js/inventario.js`, instantánea del catálogo, fuente y URL derivadas en el inspector, clave aparte `mefood-reglas-aplicadas-v1`. *Verificado:* 13 pruebas unitarias de regresión y pruebas de navegador con un inventario creado por el HTML original.
-- [~] **T-32** *(reglas generadas y probadas; faltan dos confirmaciones tuyas, ver T-38)* Revisión manual de FoodKeeper: cuando descargues `foodkeeper.json` con el navegador (fuera del repositorio), revisamos coincidencias y construimos `data/reglas.json`. La descarga no se automatiza.
+- [x] **T-32** *(reglas generadas, probadas y confirmadas; ver T-38)* Revisión manual de FoodKeeper: cuando descargues `foodkeeper.json` con el navegador (fuera del repositorio), revisamos coincidencias y construimos `data/reglas.json`. La descarga no se automatiza.
 - [ ] **T-33** Medir el efecto del HUD más alto sobre la escala 3D en escritorio (1280×800) y decidir si se recupera espacio.
 - [ ] **T-34** Ejecutar la prueba de disposición reescrita (QA-20) y revisar las capturas `docs/evidencia/despues/indicador-*.png`.
 
@@ -173,8 +173,8 @@ Notas de cierre de documentación (2026-12-14):
 - [x] **T-36** Cebolla y Papa a despensa por defecto con destino alterno (cajón frío); reglas por condición sobre ítems existentes y nuevos. *Verificado:* Node 66 de 66 y `condicion.spec.js` 9 de 9.
 - [x] **T-37** Huevos: aprobación de 21 días **retirada**; contexto regional `CO`; USDA nunca se aplica a productos contextualizados. Decisión en `docs/huevos-contexto-regional.md`. *Verificado:* unitarias, Python y navegador.
 - [x] **T-39** `data/reglas.json` generado solo con lo aprobado (14 reglas, 12 productos) y script reproducible que verifica asociaciones. `docs/revision-foodkeeper.md` regenerado.
-- [ ] **T-38** **Confirmaciones tuyas antes de dar las reglas por completadas:** (1) **Pan tajado**: la fila 461 «Pan integral · Horneado comercialmente, rebanado» describe pan rebanado comercial y da 3 días frente a los 14 de la fila 195; (2) **Espinaca**: dos filas la nombran (291 y 415), ambas dan 3 días; (3) Cebolla seca y Zanahoria regular dependen de la presentación elegida (tu elección está registrada).
-- [ ] **T-40** Decidir el esquema de DynamoDB (`design.md` §17): orden = `condicion` (implementado) u orden compuesto `jurisdiccion#condicion`. No se puede cambiar después de crear la tabla.
+- [x] **T-38** *(confirmadas por el propietario el 2026-12-14)* **Pan tajado** se mantiene en 14 días (criterio del propietario: pan de molde comercial frente a pan integral; el archivo no lo atribuye a eso). **Espinaca** se mantiene en 3 días (fila 291). Cebolla seca y Zanahoria regular: elección ya registrada. Ver `docs/revision-foodkeeper.md`.
+- [x] **T-40** *(decidido: opción A)* Esquema de DynamoDB: la tabla se creó con `producto` + `condicion`, según el propietario.
 - [ ] **T-41** Decidir qué hacer con el valor local de 21 días de Huevos (`docs/huevos-contexto-regional.md`): mantenerlo como referencia local (implementado) o quitar la duración numérica, lo que exige una migración del formato de los registros.
 - [ ] **T-42** Regla local colombiana para Huevos (con su fuente), que probablemente exija ampliar el contrato: los campos `source*` están pensados para tablas como FoodKeeper, no para documentos PDF.
 
@@ -188,4 +188,10 @@ Siguen pendientes: T-33 (escala 3D en escritorio sin medir), T-01 (git, sin toca
 
 - [x] **T-43** `config.js` ya apunta a la Function URL real (us-east-2). Las pruebas E2E usan `tests/servidor-estatico.js`, que sirve un `config.js` con `API_URL` vacía, y Chrome no resuelve `*.on.aws`. Región corregida a us-east-2 en README, JUDGES, docs y especificaciones. *Verificado:* Node 66/66, Python 81/81, navegador 87/87 en una sola ejecución, incluida QA-20.
 - [x] **T-44** El cargador verifica que la tabla tenga la clave `producto` + `condicion` antes de escribir; si no, se niega (evita que cebolla y papa se sobrescriban).
-- [ ] **T-45** **Tuyo:** comprobar la tabla real en us-east-2 (¿existe? ¿qué clave tiene?), cargar las reglas con `python3 scripts/cargar_reglas.py` (simulación) y luego `--aplicar`, y probar la Function URL (QA-08). No lo he hecho: no tengo acceso a tu cuenta y no llamé a la URL.
+- [x] **T-45** *(según el propietario, 2026-12-14; yo no lo verifiqué)* La tabla de us-east-2 tiene clave `producto` + `condicion` y las 14 reglas, y la Function URL está verificada (QA-08). No hace falta cargar nada.
+- [ ] **T-46** **Decidir qué hacer con la refrigeración del pan tajado abierto.** La regla (fila 195 de FoodKeeper) manda el pan abierto a la nevera; las filas 460 y 461 aconsejan no refrigerar el pan porque se seca y se pone rancio. Opciones: dejarlo como está (la regla es de la fila aprobada); poner `refrigerateOnOpen` en falso para el pan, con su propia fuente y número tras abrir; o no aplicar la parte «tras abrir». Es calidad, no seguridad. No se cambió ningún dato.
+- [ ] **T-47** GitHub (repositorio público, primer commit con `git add -A`: lo que está en el índice hoy es una versión vieja) y Amplify (T-17, T-18, T-20). Sin tocar `foodkeeper.json`, que está en `.gitignore`.
+
+### Estado a 2026-12-14 (después de las confirmaciones)
+
+Esperan decisión tuya: T-41 (21 días de Huevos), T-46 (pan abierto en la nevera). Espera una fuente: T-42. Pendientes: T-33 (escala 3D en escritorio), T-47 (GitHub y Amplify), T-01 (git).

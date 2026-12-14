@@ -27,7 +27,7 @@ flowchart LR
         LS[("localStorage<br/>tu inventario")]
         APP <--> LS
     end
-    subgraph AWS["AWS us-east-2 (por desplegar)"]
+    subgraph AWS["AWS us-east-2 (Amplify por desplegar)"]
         AMP["Amplify Hosting<br/>sitio estático"]
         FURL["Lambda Function URL<br/>GET · CORS exacto"]
         LAM["Lambda Python 3.14<br/>solo lectura"]
@@ -79,8 +79,8 @@ Fuente: **FoodKeeper (USDA FSIS)**, <https://catalog.data.gov/dataset/fsis-foodk
 | Lambda, scripts de validación y carga | Implementados y probados **localmente con un DynamoDB simulado**. Sin probar en AWS ni con Python 3.14. |
 | Carga de reglas, indicador «Reglas: AWS / Modo local», fuente y URL en el inspector | Implementados y probados contra una **API simulada**. No hay reglas reales ni API real. La disposición del indicador a 360 px está **sin verificar** tras reescribir su prueba. |
 | Reglas verificadas sobre el inventario ya guardado (D-03) | Implementado y probado (unitarias y navegador). Ver `docs/testing.md` |
-| Reglas con fuente (FoodKeeper) | Generadas para 12 productos y probadas con una API simulada. **Sin desplegar** y con asociaciones por confirmar (Pan tajado, Espinaca). 10 productos y Huevos siguen sin regla numérica |
-| Recursos y despliegue en AWS | Pendiente (requiere tu autorización) |
+| Reglas con fuente (FoodKeeper) | 14 reglas para 12 productos, probadas con una API simulada. Cargadas en la tabla y verificadas contra la Function URL real por el propietario (QA-08; no por mí). Dos asociaciones confirmadas por el propietario (Pan tajado, Espinaca); queda una advertencia abierta sobre refrigerar el pan. 10 productos y Huevos siguen sin regla numérica |
+| Recursos en AWS | Lambda, Function URL (us-east-2) y tabla `mefood-reglas` (clave `producto` + `condicion`, 14 reglas) desplegadas y verificadas por el propietario. **GitHub y Amplify: pendientes** |
 
 ## Ejecutar en local
 

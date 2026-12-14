@@ -15,8 +15,8 @@
 | | Estado |
 | --- | --- |
 | App 3D con FIFO, inspector, persistencia local, arrastrar alimentos | Funciona y tiene pruebas automatizadas |
-| Despliegue en AWS (Amplify, Lambda, DynamoDB) | **No desplegado todavía.** El código del backend existe y está probado con un DynamoDB simulado. |
-| Reglas de conservación con fuente verificable | **14 reglas para 12 productos preparadas** (FoodKeeper v128, 2018), aún **sin desplegar** y con dos asociaciones por confirmar. Huevos y diez productos más no tienen regla. No se inventó ningún dato |
+| Despliegue en AWS | **Lambda, Function URL y DynamoDB desplegados** (us-east-2) y verificados por el propietario (QA-08). **Amplify y GitHub todavía no.** El backend también está probado localmente con un DynamoDB simulado |
+| Reglas de conservación con fuente verificable | **14 reglas para 12 productos** (FoodKeeper v128, 2018), cargadas en la tabla. Huevos y diez productos más no tienen regla. No se inventó ningún dato |
 | IA / Bedrock | **No hay IA.** No se presenta nada como IA. |
 
 ## Decisiones que conviene conocer

@@ -56,12 +56,16 @@ Una asociación se acepta solo si **la fila nombra al producto** (en el nombre o
 | Espinaca | 291 · Lechuga · Hojas, espinacas | subtítulo | 415 Bolsa de Vegetales · hojas, espinacas, lechuga, etc. (refrigerado, `Refrigerate`): **3 d** (igual) | no | La fila 291 nombra espinacas (subtítulo y palabra clave «spinach»). Se descarta la 415 «Bolsa de Vegetales» (verdura embolsada, otro producto). |
 | Pan tajado | 195 · Productos de pan, comerciales · Incluyendo pan de molde, pan sin levadura, rollos y panecilloss | nombre | 460 Pan integral · Hecho en casa, casero (ambiente, `Pantry`): **3 d**; 461 Pan integral · Horneado comercialmente , rebanado (ambiente, `Pantry`): **3 d**; 574 Pan · Hecho en casa (ambiente, `Pantry`): **3 d** | **sí** | Pan comercial de molde (id 195). Se descartan pan integral (460, 461), pan casero (574), pan rallado (643) y mezclas. |
 
-**Resultado.** El valor depende de la fila elegida en: Cebolla, Zanahoria, Pan tajado. En cada caso la elección está registrada como decisión del propietario (arriba), pero esa dependencia es lo que hay que confirmar, no lo que se puede dar por resuelto.
+**Resultado.** El valor depende de la fila elegida en: Cebolla, Zanahoria, Pan tajado. En cada caso la elección está registrada como decisión del propietario (arriba).
 
-**Asociaciones que requieren tu confirmación explícita antes de dar por completadas las reglas:**
+**Asociaciones confirmadas por el propietario (2026-12-14):**
 
-- **Espinaca**: Dos filas nombran la espinaca (291 y 415). Ambas dan el mismo extremo inferior, así que el valor no cambia con la elección; aun así la asociación se apoya en un subtítulo.
-- **Pan tajado**: La fila 461 «Pan integral · Horneado comercialmente, rebanado» también describe pan rebanado comercial y da un valor distinto (ver alternativas). El catálogo no distingue pan integral de pan de molde.
+- **Espinaca**: Confirmado por el propietario (2026-12-14): se mantiene en 3 días con la fila 291. La fila 415 (verdura embolsada) también da 3 días como extremo inferior, pero sus 3–5 días cuentan desde la fecha impresa en la bolsa, no desde la compra: coincide el número, no la base, así que no es una segunda fuente del mismo dato.
+- **Pan tajado**: Confirmado por el propietario (2026-12-14): se mantiene Pan tajado en 14 días. Criterio del propietario: la fila 195 es pan de molde comercial y la 461 es pan integral. El archivo no atribuye la diferencia a ese motivo (solo dice que el pan casero dura menos por la falta de conservantes): es un juicio del propietario, no un dato de FoodKeeper.
+
+**Advertencias abiertas (no cambian ningún número):**
+
+- **Pan tajado**: Abierta: las filas 461 y 460 aconsejan NO refrigerar el pan (se seca y se pone rancio). La 195, la que usa la regla, da 2–3 semanas refrigerado tras abrir, y por eso la regla tiene `refrigerateOnOpen` verdadero: MeFood mueve el pan abierto a la nevera. Es un asunto de calidad, no de seguridad. Pendiente de decisión del propietario.
 
 ## Retirada: Huevos (contexto regional)
 

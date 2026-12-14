@@ -24,8 +24,8 @@ Antes de empezar, estado real a 2026-12-14:
 | `data/reglas.json` | **Vacío.** El cargador se niega a escribir una lista vacía. Hace falta construir reglas verificadas (T-32) |
 | `amplify.yml` | Escrito, **no probado en Amplify** (H-06) |
 | Repositorio GitHub público con `main` | **No existe.** El `.git` local no tiene commits y no se ha tocado (T-01) |
-| Function URL | `config.js` ya apunta a una Function URL de **us-east-2** que indicó el propietario. **No la he llamado ni probado**: no sé si la tabla existe ni si tiene datos |
-| Tabla `mefood-reglas` | **No sé si existe ni con qué clave.** El cargador comprueba que sea `producto` + `condicion` y se niega a escribir si no |
+| Function URL | Creada en **us-east-2**; `config.js` ya la usa. Verificada por el propietario (QA-08). **Yo no la he llamado** |
+| Tabla `mefood-reglas` | Existe con clave `producto` + `condicion` y las 14 reglas cargadas, según el propietario. El cargador comprueba la clave antes de escribir |
 | Frontend | Carga `config.js`. Con `API_URL` vacía arranca en «Modo local». Las pruebas **nunca** usan la URL real (ver `docs/testing.md`) |
 
 No ejecutes los pasos 2 a 13 hasta que `data/reglas.json` tenga reglas verificadas y el repositorio exista.

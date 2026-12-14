@@ -8,8 +8,8 @@ El inventario de cocina es un dato privado del usuario.
 | --- | --- | --- |
 | Alimentos, fechas, estado FIFO, qué está abierto | `localStorage`, clave `fridgi-pancho-v2` | **No** |
 | Resumen de la última regla aplicada por producto (duraciones, sin datos del usuario) | `localStorage`, clave `mefood-reglas-aplicadas-v1`, solo si se aplicaron reglas | **No** |
-| Reglas generales de conservación | DynamoDB `mefood-reglas` (por desplegar) | Se descargan, no se suben |
-| Registros de errores | CloudWatch Logs, 7 días (por desplegar) | Sin datos del cliente |
+| Reglas generales de conservación | DynamoDB `mefood-reglas`, us-east-2 (desplegada) | Se descargan, no se suben |
+| Registros de errores | CloudWatch Logs; la retención de 7 días **no está verificada** | Sin datos del cliente |
 
 La clave `fridgi-pancho-v2` conserva el nombre de la marca anterior a propósito: renombrarla borraría los inventarios guardados.
 

@@ -619,7 +619,7 @@ flowchart TD
 | **A. Orden = `condicion` (tu propuesta, la implementada)** | Una sola jurisdicción por producto y condición. Más simple. El validador impide el choque |
 | B. Orden = `jurisdiccion#condicion` | Si prevés reglas de varios países para un mismo producto. Obliga a añadir un atributo de clave calculado y a cambiar el cargador |
 
-Recomendación: **A**, que es lo que ya está implementado y probado, aceptando la limitación. Si prefieres B, se cambia ahora (cargador, validador y guía) antes de crear nada.
+Recomendación: **A**, que es lo que ya está implementado y probado, aceptando la limitación. **Decisión tomada (2026-12-14): A.** El propietario creó la tabla con `producto` + `condicion` y cargó las 14 reglas. Cambiarla ahora exigiría crear otra tabla.
 
 ### Modelo de datos y privacidad
 
