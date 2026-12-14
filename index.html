@@ -267,6 +267,15 @@
             <button id="btn-view" type="button" class="btn" aria-label="Recentrar vista">🎯</button>
             <button id="btn-reset" type="button" class="btn">↺</button>
           </div>
+          <div class="row">
+            <button id="btn-plan" type="button" class="btn green grow">✨ ¿Qué como hoy?</button>
+            <a class="btn" href="negocio.html" style="text-decoration:none">🏪 Negocio</a>
+          </div>
+          <div id="plan-casa" hidden aria-live="polite" style="margin-top:8px;font-size:13px;line-height:1.45;max-height:22vh;overflow:auto">
+            <button id="plan-cerrar" type="button" class="x-btn" aria-label="Cerrar plan" style="float:right">✕</button>
+            <p id="plan-texto" style="margin:0"></p>
+            <small id="plan-firma"></small>
+          </div>
         </section>
       </div>
     </div>
@@ -277,6 +286,7 @@
   <script src="js/catalogo.js"></script>
   <script src="js/reglas.js"></script>
   <script src="js/inventario.js"></script>
+  <script src="js/asistente.js"></script>
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1256,6 +1266,26 @@
       syncScene();
       persist();
       showToast(expired ? `🗑️ ${item.name} desechado` : `✅ 1 ${item.name} consumido`);
+    });
+
+    $('plan-cerrar').addEventListener('click', () => { $('plan-casa').hidden = true; });
+    $('btn-plan').addEventListener('click', async () => {
+      const vigentes = state.items
+        .map((it) => ({ producto: it.name, dias: daysLeft(it) }))
+        .filter((x) => x.dias >= 0)
+        .sort((a, b) => a.dias - b.dias)
+        .filter((x, n, todos) => todos.findIndex((y) => y.producto === x.producto) === n)
+        .slice(0, 6);
+      $('insp-close').click();
+      $('plan-casa').hidden = false;
+      $('plan-firma').textContent = '';
+      if (!vigentes.length) { $('plan-texto').textContent = 'No hay alimentos vigentes para usar.'; return; }
+      $('plan-texto').textContent = 'Pensando…';
+      $('btn-plan').disabled = true;
+      const texto = await window.MeFoodAsistente.pedirPlan('casa', vigentes);
+      $('btn-plan').disabled = false;
+      $('plan-texto').textContent = texto || 'Usa primero: ' + vigentes.slice(0, 3).map((x) => x.producto).join(', ') + '.';
+      $('plan-firma').textContent = texto ? 'Redactado por Amazon Bedrock (Nova Lite).' : 'Asistente no disponible: lista por vencimiento.';
     });
 
     $('btn-fifo').addEventListener('click', () => {

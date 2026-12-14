@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f2">
+  <title>Modo negocio · MeFood</title>
+  <style>
+    :root{color-scheme:light;--ink:#20332c;--muted:#68776f;--line:#e2e9e2;--paper:#fff;--bg:#f4f7f2;--green:#246b4a;--green-soft:#e8f3eb;--amber:#8b5a0a;--amber-soft:#fff3db;--red:#9e3e38;--red-soft:#fff0ed}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+    main{width:min(100% - 32px,980px);margin:0 auto;padding:32px 0 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px}.brand{font-size:14px;font-weight:750;letter-spacing:.02em}.brand span{color:var(--green)}.eyebrow{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    h1{margin:5px 0 8px;font-size:clamp(30px,6vw,48px);line-height:1.08;letter-spacing:-.045em}.intro{margin:0;color:var(--muted);max-width:600px}.synthetic{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #c6dec9;border-radius:999px;background:var(--green-soft);color:#285c3d;font-size:13px;font-weight:750;white-space:nowrap}.synthetic:before{content:"";width:8px;height:8px;border-radius:50%;background:#42885b}
+    .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0 34px}.metric,.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px #243a2910}.metric{padding:20px 22px}.metric-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;font-weight:650}.metric strong{display:block;margin-top:8px;font-size:clamp(26px,5vw,36px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.metric small{display:block;margin-top:3px;color:var(--muted);font-size:12px}.metric-risk{border-top:3px solid #6ca77b}.metric-expired{border-top:3px solid #db8a7e}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:0 0 12px}.section-head h2{margin:0;font-size:21px;letter-spacing:-.025em}.section-head p{margin:2px 0 0;color:var(--muted);font-size:13px}.count{padding:4px 9px;border-radius:99px;background:#edf1ec;color:#4c5d51;font-size:12px;font-weight:700;white-space:nowrap}.panel{overflow:hidden}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;min-width:620px}th{padding:12px 16px;background:#f8faf7;color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}td{padding:14px 16px;border-top:1px solid var(--line);font-size:14px;vertical-align:middle}tbody tr:first-child td{border-top:0}.product{font-weight:750}.lot{display:block;color:var(--muted);font-size:12px;font-weight:500}.days{display:inline-flex;padding:4px 8px;border-radius:999px;background:var(--amber-soft);color:var(--amber);font-size:12px;font-weight:750;white-space:nowrap}.number{font-variant-numeric:tabular-nums;white-space:nowrap}.value{font-weight:700;white-space:nowrap}.empty{padding:20px;color:var(--muted);text-align:center}
+    .expired-section{margin-top:30px}.expired-panel{border-color:#f0d4ce}.expired-panel th{background:#fff8f6}.expired-tag{display:inline-flex;padding:4px 8px;border-radius:999px;background:var(--red-soft);color:var(--red);font-size:12px;font-weight:750}.expired-section .section-head p{color:#805d58}
+    .plan-area{margin-top:30px}.plan-button{display:inline-flex;align-items:center;gap:9px;padding:12px 17px;border:0;border-radius:12px;background:var(--green);color:white;font:inherit;font-size:14px;font-weight:750;cursor:pointer;box-shadow:0 5px 14px #246b4a26}.plan-button:hover{background:#1e5c3e}.plan-button:focus-visible{outline:3px solid #80bd91;outline-offset:3px}.plan-button svg{width:17px;height:17px}.plan{margin-top:13px;padding:18px 20px;border:1px solid #d5e6d7;border-radius:16px;background:#eef6ef}.plan h3{margin:0 0 7px;font-size:16px}.plan p{margin:0;color:#4f6355;font-size:14px}.plan ul{margin:10px 0 0;padding-left:20px;color:#354c3b;font-size:14px}.footnote{margin:18px 0 0;color:var(--muted);font-size:12px}
+    @media(max-width:600px){main{width:min(100% - 24px,980px);padding-top:20px}.top{align-items:flex-start;margin-bottom:24px}.synthetic{font-size:11px;padding:7px 9px}.metrics{gap:9px;margin:21px 0 29px}.metric{padding:15px 14px;border-radius:15px}.metric-label{font-size:12px}.metric strong{font-size:25px}.metric small{font-size:11px}.section-head h2{font-size:19px}.section-head p{font-size:12px}.panel{border-radius:14px}}
+    @media(max-width:370px){.brand{display:none}.synthetic{margin-left:auto}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top"><div class="brand"><span>MeFood</span> / Modo negocio</div><a href="./" style="color:var(--green);font-weight:700;font-size:13px">Modo casa</a><div class="synthetic">Datos sintéticos</div></div>
+    <header>
+      <div class="eyebrow">Restaurante demo · inventario de hoy</div>
+      <h1>¿Qué debo usar hoy<br>para botar menos?</h1>
+      <p class="intro">Revisa primero los lotes con más riesgo de quedar sin usar antes de su vencimiento.</p>
+    </header>
+
+    <section class="metrics" aria-label="Resumen de valores">
+      <article class="metric metric-risk"><div class="metric-label">Valor en riesgo</div><strong id="risk-total">—</strong><small>Proyección del inventario por usar</small></article>
+      <article class="metric metric-expired"><div class="metric-label">Valor ya vencido</div><strong id="expired-total">—</strong><small>Lotes vencidos para retirar</small></article>
+    </section>
+
+    <section aria-labelledby="priority-title">
+      <div class="section-head"><div><h2 id="priority-title">Usar primero</h2><p>Lotes vigentes ordenados por vencimiento</p></div><span class="count" id="priority-count">0 lotes</span></div>
+      <div class="panel table-wrap"><table>
+        <thead><tr><th>Producto / lote</th><th>Días</th><th>Cantidad en riesgo</th><th>Valor</th></tr></thead>
+        <tbody id="priority-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section class="expired-section" aria-labelledby="expired-title">
+      <div class="section-head"><div><h2 id="expired-title">Retirar</h2><p>Estos lotes vencidos no se recomiendan para cocinar.</p></div><span class="count" id="expired-count">0 lotes</span></div>
+      <div class="panel expired-panel table-wrap"><table>
+        <thead><tr><th>Producto / lote</th><th>Estado</th><th>Cantidad</th><th>Valor</th></tr></thead>
+        <tbody id="expired-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section class="plan-area" aria-labelledby="plan-title">
+      <button class="plan-button" id="make-plan" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5 9.2 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Plan de hoy</button>
+      <div class="plan" id="plan" aria-live="polite" aria-labelledby="plan-title"><h3 id="plan-title">Tu enfoque para hoy</h3><p>Selecciona “Plan de hoy” para ver por dónde empezar con los lotes vigentes.</p></div>
+    </section>
+    <p class="footnote">Estimación basada en cantidades, fechas y consumo diario de ejemplo. La proyección no usa IA; el texto del plan lo redacta Amazon Bedrock. No representa ahorro logrado ni una evaluación de seguridad sanitaria.</p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="js/asistente.js"></script>
+  <script type="module">
+    import { NEGOCIO, LOTES } from './js/datos-negocio.js';
+    import { analizar } from './js/analisis-negocio.js';
+
+    const resultado = analizar(LOTES);
+    const formatoCOP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: NEGOCIO.moneda, maximumFractionDigits: 0 });
+    const formatoCantidad = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
+    const el = (id) => document.getElementById(id);
+    const cantidad = (fila) => `${formatoCantidad.format(fila.enRiesgo ?? fila.cantidad)} ${fila.unidad}`;
+    const filaProducto = (fila) => `<span class="product">${fila.producto}</span><span class="lot">Lote ${fila.lote}</span>`;
+
+    el('risk-total').textContent = formatoCOP.format(resultado.valorEnRiesgo);
+    el('expired-total').textContent = formatoCOP.format(resultado.valorVencido);
+    el('priority-count').textContent = `${resultado.prioridad.length} ${resultado.prioridad.length === 1 ? 'lote' : 'lotes'}`;
+    el('expired-count').textContent = `${resultado.vencidos.length} ${resultado.vencidos.length === 1 ? 'lote' : 'lotes'}`;
+    el('priority-rows').innerHTML = resultado.prioridad.length
+      ? resultado.prioridad.map((f) => `<tr><td>${filaProducto(f)}</td><td><span class="days">${f.venceEnDias === 0 ? 'Hoy' : `${f.venceEnDias} días`}</span></td><td class="number">${cantidad(f)}</td><td class="value">${formatoCOP.format(f.valorEnRiesgo)}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">No hay lotes vigentes en riesgo.</td></tr>';
+    el('expired-rows').innerHTML = resultado.vencidos.length
+      ? resultado.vencidos.map((f) => `<tr><td>${filaProducto(f)}</td><td><span class="expired-tag">Retirar</span></td><td class="number">${formatoCantidad.format(f.cantidad)} ${f.unidad}</td><td class="value">${formatoCOP.format(f.valorEnRiesgo)}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">No hay lotes vencidos.</td></tr>';
+
+    el('make-plan').addEventListener('click', async () => {
+      const plan = el('plan');
+      if (!resultado.prioridad.length) {
+        plan.innerHTML = '<h3 id="plan-title">Tu enfoque para hoy</h3><p>No hay lotes vigentes priorizados para usar primero. Revisa el inventario y retira por separado cualquier lote vencido.</p>';
+        return;
+      }
+      const primeros = resultado.prioridad.slice(0, 3);
+      const lista = primeros.map((f) => `<li><strong>${f.producto}</strong> (${f.lote}): ${cantidad(f)}, vence ${f.venceEnDias === 0 ? 'hoy' : `en ${f.venceEnDias} ${f.venceEnDias === 1 ? 'día' : 'días'}`}.</li>`).join('');
+      plan.innerHTML = `<h3 id="plan-title">Empieza por los próximos vencimientos</h3><p>Esta proyección organiza los lotes vigentes para revisar hoy; confirma las cantidades con tu inventario.</p><ul>${lista}</ul>`;
+
+      const boton = el('make-plan');
+      const estado = document.createElement('p');
+      estado.textContent = 'Pidiendo el plan…';
+      plan.append(estado);
+      boton.disabled = true;
+      const texto = await window.MeFoodAsistente.pedirPlan('negocio', resultado.prioridad.map((f) => ({ producto: f.producto, dias: f.venceEnDias })));
+      boton.disabled = false;
+      if (!texto) { estado.textContent = 'Asistente no disponible: esta es la lista priorizada.'; return; }
+      estado.textContent = texto;
+      estado.style.marginTop = '12px';
+      const firma = document.createElement('small');
+      firma.textContent = 'Redactado por Amazon Bedrock (Nova Lite). Revísalo antes de aplicarlo.';
+      plan.append(firma);
+    });
+  </script>
+</body>
+</html>

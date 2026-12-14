@@ -2,7 +2,9 @@
 
 MeFood es una mascota que recuerda por ti qué guardaste en tu cocina, cuándo lo guardaste, cuánto tiempo lleva almacenado y qué conviene consumir primero.
 
-> **Estado honesto (2026-12-14).** La app 3D funciona y se prueba localmente. **Nada está desplegado en AWS todavía** y `data/reglas.json` está vacío: no hay reglas con fuente verificada hasta que una persona consulte las referencias. Hasta entonces la app usa su catálogo local y marca los productos como «Sin fuente verificada». Ver [Estado](#estado-de-cada-pieza).
+**🔗 Demo pública: <https://mefood.amplify.app/>**
+
+> **Estado honesto (2026-12-14).** La app 3D funciona y se prueba con pruebas automáticas. El sitio está publicado en Amplify y el backend (Lambda, Function URL y tabla de DynamoDB con 14 reglas, en us-east-2) está desplegado; lo verificó el propietario. Yo comprobé que el enlace devuelve la página, **pero no la escena 3D ni la carga de reglas en ese dominio**. Hay reglas con fuente para 12 productos; diez productos y Huevos siguen sin regla numérica. Ver [Estado](#estado-de-cada-pieza).
 
 ## El problema
 
@@ -27,7 +29,7 @@ flowchart LR
         LS[("localStorage<br/>tu inventario")]
         APP <--> LS
     end
-    subgraph AWS["AWS us-east-2 (Amplify por desplegar)"]
+    subgraph AWS["AWS us-east-2"]
         AMP["Amplify Hosting<br/>sitio estático"]
         FURL["Lambda Function URL<br/>GET · CORS exacto"]
         LAM["Lambda Python 3.14<br/>solo lectura"]
@@ -80,7 +82,7 @@ Fuente: **FoodKeeper (USDA FSIS)**, <https://catalog.data.gov/dataset/fsis-foodk
 | Carga de reglas, indicador «Reglas: AWS / Modo local», fuente y URL en el inspector | Implementados y probados contra una **API simulada**. No hay reglas reales ni API real. La disposición del indicador a 360 px está **sin verificar** tras reescribir su prueba. |
 | Reglas verificadas sobre el inventario ya guardado (D-03) | Implementado y probado (unitarias y navegador). Ver `docs/testing.md` |
 | Reglas con fuente (FoodKeeper) | 14 reglas para 12 productos, probadas con una API simulada. Cargadas en la tabla y verificadas contra la Function URL real por el propietario (QA-08; no por mí). Dos asociaciones confirmadas por el propietario (Pan tajado, Espinaca); queda una advertencia abierta sobre refrigerar el pan. 10 productos y Huevos siguen sin regla numérica |
-| Recursos en AWS | Lambda, Function URL (us-east-2) y tabla `mefood-reglas` (clave `producto` + `condicion`, 14 reglas) desplegadas y verificadas por el propietario. **GitHub y Amplify: pendientes** |
+| Recursos en AWS | Lambda, Function URL (us-east-2) y tabla `mefood-reglas` (clave `producto` + `condicion`, 14 reglas) desplegadas y verificadas por el propietario. **Sitio publicado en Amplify: <https://mefood.amplify.app/>**, desplegado por el propietario. Yo solo comprobé que devuelve la página |
 
 ## Ejecutar en local
 
@@ -111,7 +113,7 @@ config.js             API_URL y timeout (público, sin secretos)
 js/catalogo.js        catálogo local y reconocimiento estricto de productos
 js/reglas.js          carga y validación de reglas (único módulo con red; no recibe el inventario)
 js/inventario.js      aplica reglas a los ítems guardados, en memoria, sin red
-amplify.yml           publicación estática en Amplify (sin probar)
+amplify.yml           build de Amplify: copia index.html, config.js y js/ (y negocio.html si existe) a dist/
 data/reglas.json      reglas con fuente (vacío hasta verificar)
 backend/              Lambda de solo lectura
 scripts/              validar y cargar reglas

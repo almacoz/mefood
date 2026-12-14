@@ -2,9 +2,11 @@
 
 **Tu cocina con memoria.** MeFood es la mascota que recuerda qué guardaste, desde cuándo y qué conviene consumir primero.
 
+**🔗 Demo pública: <https://mefood.amplify.app/>**
+
 ## Qué ver en 2 minutos
 
-1. Abre la app. La cocina 3D muestra una alacena, una nevera y un cajón de verduras.
+1. Abre la [demo](https://mefood.amplify.app/). La cocina 3D muestra una alacena, una nevera y un cajón de verduras.
 2. MeFood (arriba) avisa de lo que está vencido o por vencer y cambia de cara.
 3. Escribe «pan» en el buscador, arrastra la ficha 🍞 a la alacena. Prueba con 🥛 leche: MeFood explica por qué no va en la alacena.
 4. En el móvil, o con el teclado, toca la ficha y elige el destino.
@@ -15,7 +17,7 @@
 | | Estado |
 | --- | --- |
 | App 3D con FIFO, inspector, persistencia local, arrastrar alimentos | Funciona y tiene pruebas automatizadas |
-| Despliegue en AWS | **Lambda, Function URL y DynamoDB desplegados** (us-east-2) y verificados por el propietario (QA-08). **Amplify y GitHub todavía no.** El backend también está probado localmente con un DynamoDB simulado |
+| Despliegue en AWS | **Amplify (sitio público), Lambda, Function URL y DynamoDB desplegados** (us-east-2) y verificados por el propietario (QA-08). El backend también está probado localmente con un DynamoDB simulado |
 | Reglas de conservación con fuente verificable | **14 reglas para 12 productos** (FoodKeeper v128, 2018), cargadas en la tabla. Huevos y diez productos más no tienen regla. No se inventó ningún dato |
 | IA / Bedrock | **No hay IA.** No se presenta nada como IA. |
 

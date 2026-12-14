@@ -190,7 +190,7 @@ Siguen pendientes: T-33 (escala 3D en escritorio sin medir), T-01 (git, sin toca
 - [x] **T-44** El cargador verifica que la tabla tenga la clave `producto` + `condicion` antes de escribir; si no, se niega (evita que cebolla y papa se sobrescriban).
 - [x] **T-45** *(según el propietario, 2026-12-14; yo no lo verifiqué)* La tabla de us-east-2 tiene clave `producto` + `condicion` y las 14 reglas, y la Function URL está verificada (QA-08). No hace falta cargar nada.
 - [ ] **T-46** **Decidir qué hacer con la refrigeración del pan tajado abierto.** La regla (fila 195 de FoodKeeper) manda el pan abierto a la nevera; las filas 460 y 461 aconsejan no refrigerar el pan porque se seca y se pone rancio. Opciones: dejarlo como está (la regla es de la fila aprobada); poner `refrigerateOnOpen` en falso para el pan, con su propia fuente y número tras abrir; o no aplicar la parte «tras abrir». Es calidad, no seguridad. No se cambió ningún dato.
-- [ ] **T-47** GitHub (repositorio público, primer commit con `git add -A`: lo que está en el índice hoy es una versión vieja) y Amplify (T-17, T-18, T-20). Sin tocar `foodkeeper.json`, que está en `.gitignore`.
+- [~] **T-47** *(según el propietario)* Commit hecho y sitio publicado en Amplify: <https://mefood.amplify.app/>. Yo comprobé que el enlace devuelve la página. **Sin verificar por mí:** que la escena 3D cargue en ese dominio, que la Function URL tenga CORS con el origen exacto `https://mefood.amplify.app` (si el indicador muestra «Modo local» en el sitio público, es lo primero que hay que revisar), y que el commit incluya mis últimas ediciones de documentación (10 archivos estaban sin commit). `foodkeeper.json` no está en el historial.
 
 ### Estado a 2026-12-14 (después de las confirmaciones)
 

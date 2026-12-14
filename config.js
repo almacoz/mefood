@@ -6,5 +6,6 @@
    Cuando exista la Function URL real, escríbela aquí, sin barra final. */
 window.MEFOOD_CONFIG = {
   API_URL: 'https://nswv75axc746zvse4b7ohf4ube0lmwiu.lambda-url.us-east-2.on.aws',
-  TIMEOUT_MS: 3500
+  TIMEOUT_MS: 8000,
+  ASISTENTE_URL: 'https://vkfr56km5fkcqbnl6rd4b2e5ua0vnbqc.lambda-url.us-east-2.on.aws/'
 };
