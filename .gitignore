@@ -1,0 +1,15 @@
+node_modules/
+test-results/
+playwright-report/
+.venv/
+__pycache__/
+.DS_Store
+
+# Datos de origen (se descargan a mano, no se publican)
+foodkeeper*.json
+foodkeeper*.xls*
+
+# fuente descargada
+foodkeeper.json
+carga_cloudshell.txt
+_to_delete/

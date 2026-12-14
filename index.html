@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#e6ecf4" />
+  <title>MeFood · Tu cocina con memoria</title>
+
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; overscroll-behavior: none;
+      background: radial-gradient(circle at 50% 30%, #f8fafc 0%, #e6ecf4 60%, #d6dfe9 100%);
+      color: #1e293b;
+      user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+
+    #app { position: fixed; inset: 0; overflow: hidden; }
+    #canvas-container { position: absolute; inset: 0; z-index: 1; cursor: grab; }
+    #canvas-container:active { cursor: grabbing; }
+    #labels-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+
+    /* ---------- HUD ---------- */
+    #hud {
+      position: absolute; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; justify-content: space-between;
+      pointer-events: none;
+      padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+               max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+    .hud-col { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+    .glass {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border-radius: 16px;
+    }
+
+    /* Barra superior */
+    .bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+    .mascot {
+      position: relative; flex: none; width: 46px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #e0f2fe, #fffbeb); border: 1px solid #fff;
+      display: grid; place-items: center;
+    }
+    .mascot svg { width: 40px; height: 36px; }
+    .dot { position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #10b981; }
+    .dot.bad { background: #f43f5e; } .dot.warn { background: #f59e0b; }
+    .bar-main { min-width: 0; flex: 1; }
+    .bar-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .bar-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-sub { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; }
+    /* Estado de las reglas: discreto, bajo el eslogan. El punto va alineado con el borde del eslogan. */
+    .rules { display: flex; align-items: center; gap: 4px; max-width: 100%; padding-left: 2px; font-size: 10px; font-weight: 600; line-height: 1.15; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rules::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; }
+    .rules.aws { color: #047857; } .rules.aws::before { background: #10b981; }
+    .tag { flex: none; font-size: 10px; font-weight: 600; line-height: 1.2; padding: 1px 6px; border-radius: 6px; background: #e0f2fe; color: #0369a1; }
+    .pill { flex: none; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .pill.ok { background: #d1fae5; color: #047857; } .pill.warn { background: #fef3c7; color: #b45309; } .pill.bad { background: #ffe4e6; color: #be123c; }
+    #mascot-message {
+      margin: 2px 0 0; font-size: 11px; line-height: 1.3; color: #334155;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* Inspector */
+    .inspector { padding: 10px 12px; min-height: 124px;   /* = altura con detalle: seleccionar un alimento no cambia el alto del panel ni mueve la cámara */
+      display: flex; flex-direction: column; justify-content: center; border-color: rgba(186, 230, 253, 0.95); }
+    .insp-hint { text-align: center; font-size: 12px; color: #64748b; font-weight: 500; }
+    .insp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .insp-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .emoji-box { flex: none; width: 40px; height: 40px; border-radius: 12px; background: #fff; border: 1px solid #f1f5f9; display: grid; place-items: center; font-size: 22px; }
+    .insp-line1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .insp-line1 h3 { margin: 0; font-size: 14px; font-weight: 700; }
+    .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #334155; }
+    .badge.dark { background: #1e293b; color: #fff; font-weight: 700; }
+    .badge.green { background: #ecfdf5; color: #047857; } .badge.amber { background: #fef3c7; color: #92400e; } .badge.red { background: #ffe4e6; color: #be123c; }
+    .insp-sub { margin: 1px 0 0; font-size: 11px; color: #64748b; font-weight: 500; }
+    /* Fuente de la duración: una sola línea, siempre presente, para que el panel no cambie de alto al seleccionar */
+    .insp-source { margin: 3px 0 0; font-size: 10.5px; line-height: 1.2; color: #475569; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: text; -webkit-user-select: text; }
+    .insp-source.none { color: #94a3b8; }
+    .insp-source a { color: #0369a1; text-decoration: underline; pointer-events: auto; }
+    #insp-time { margin: 2px 0 0; font-size: 11px; font-weight: 600; color: #475569; }
+    #insp-time.urgent { color: #b45309; } #insp-time.expired { color: #be123c; }
+    .x-btn { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+    .x-btn:hover { background: #e2e8f0; }
+    #insp-actions { display: grid; gap: 6px; margin-top: 6px; }
+
+    .btn {
+      padding: 7px 6px; border-radius: 12px; font-size: 11px; font-weight: 600;
+      border: 1px solid #e2e8f0; background: #fff; color: #334155; transition: transform .1s, background .15s;
+    }
+    .btn:hover { background: #f8fafc; } .btn:active { transform: scale(.96); }
+    .btn:disabled { opacity: .5; cursor: default; transform: none; }
+    .btn.sky { background: #f0f9ff; border-color: #bae6fd; color: #0c4a6e; } .btn.sky:hover { background: #e0f2fe; }
+    .btn.green { background: #059669; border-color: #059669; color: #fff; } .btn.green:hover { background: #047857; }
+    .btn.red { background: #e11d48; border-color: #e11d48; color: #fff; } .btn.red:hover { background: #be123c; }
+    .btn.amber { background: #f59e0b; border-color: #f59e0b; color: #fff; } .btn.amber:hover { background: #d97706; }
+
+    /* Panel de compra */
+    .panel { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.95); border: 1px solid #e2e8f0; font-size: 12px; font-weight: 500; color: #334155; }
+    .chip:active { transform: scale(.95); }
+    /* Arrastrar alimentos: el movimiento horizontal sigue desplazando la fila; el vertical llega como arrastre */
+    .chip { touch-action: pan-x; -webkit-touch-callout: none; }
+    .chip:focus-visible, .x-btn:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 2px; }
+    .chip.etq { background: transparent; border-color: transparent; pointer-events: none; font-weight: 600; color: #475569; }
+    .chip.rec { background: #f0f9ff; border-color: #7dd3fc; color: #0c4a6e; font-weight: 600; }
+    .chip.dest[aria-disabled="true"] { opacity: .5; }
+    .chip.cancelar { color: #64748b; }
+    #drag-ghost {
+      position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; max-width: min(320px, 90vw);
+      padding: 7px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; line-height: 1.25;
+      background: rgba(255,255,255,.97); color: #0c4a6e; border: 1px solid #7dd3fc; box-shadow: 0 10px 28px rgba(15,23,42,.22);
+    }
+    #drag-ghost.mal { background: #fff1f2; color: #9f1239; border-color: #fda4af; }
+    body.arrastrando, body.arrastrando * { cursor: grabbing !important; }
+    .add-form { display: flex; gap: 6px; }
+    /* 16px evita el zoom automático de iOS al enfocar el input */
+    .add-form input {
+      flex: 1; min-width: 0; font-size: 16px; padding: 6px 12px; border-radius: 12px;
+      border: 1px solid #e2e8f0; background: rgba(255,255,255,.95); color: #1e293b; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    .add-form input:focus { box-shadow: 0 0 0 2px #38bdf8; }
+    .add-form button { flex: none; padding: 0 14px; border-radius: 12px; background: #0284c7; color: #fff; font-size: 13px; font-weight: 600; }
+    .add-form button:active { transform: scale(.95); }
+    .row { display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(226, 232, 240, .7); }
+    .row .btn { padding: 8px 10px; }
+    .row .grow { flex: 1; }
+
+    /* Etiquetas 3D (posicionadas con transform, sin layout) */
+    .lbl { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+    .chip3d {
+      position: absolute; left: 0; top: 0; transform: translate(-50%, -100%);
+      display: flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 12px;
+      background: rgba(255,255,255,.94); border: 1px solid rgba(226,232,240,.95);
+      box-shadow: 0 4px 14px rgba(15,23,42,.08);
+      font-size: 11px; font-weight: 600; color: #1e293b; white-space: nowrap;
+      pointer-events: auto; cursor: pointer; transition: box-shadow .2s, border-color .2s;
+    }
+    .chip3d:hover { box-shadow: 0 10px 24px rgba(15,23,42,.14); }
+    .lbl.urgent .chip3d { border-color: rgba(245,158,11,.85); background: rgba(255,251,235,.97); }
+    .lbl.expired .chip3d { border-color: rgba(244,63,94,.85); background: rgba(255,241,242,.97); }
+    .lbl.back .chip3d { opacity: .9; }
+    .lbl.sel { z-index: 25; }
+    .lbl.sel .chip3d { border: 2px solid #0ea5e9; box-shadow: 0 0 0 4px rgba(14,165,233,.18), 0 10px 24px rgba(15,23,42,.15); }
+    .tag3d { padding: 0 6px; border-radius: 999px; background: #1e293b; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; }
+    .dim { opacity: .65; font-weight: 400; }
+
+    /* Toast */
+    #toast {
+      position: fixed; z-index: 50; left: 50%; top: var(--hud-top, 76px);
+      transform: translate(-50%, -8px); opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #toast span { display: block; background: rgba(15,23,42,.9); color: #fff; font-size: 12px; font-weight: 500; padding: 8px 16px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+
+    /* Celular horizontal: paneles en una columna a la izquierda, 3D a la derecha */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #hud { display: grid; grid-template-columns: min(360px, 46vw) 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; row-gap: 6px; }
+      #top-bar, #bottom-col { max-width: none; margin: 0; grid-column: 1; }
+      #top-bar { grid-row: 1; }
+      #bottom-col { grid-row: 2; overflow-y: auto; scrollbar-width: none; min-height: 0; }
+      #bottom-col::-webkit-scrollbar { display: none; }
+      #bottom-col > :first-child { margin-top: auto; }
+    }
+
+    #webgl-error { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 14px; color: #475569; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="drag-ghost" hidden aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"><span id="toast-text">Listo</span></div>
+
+  <div id="app">
+    <div id="canvas-container"></div>
+    <div id="labels-layer"></div>
+    <div id="webgl-error" hidden>No se pudo iniciar WebGL en este dispositivo. Prueba con otro navegador.</div>
+
+    <div id="hud">
+      <!-- BARRA SUPERIOR -->
+      <div id="top-bar" class="hud-col">
+        <div class="glass bar">
+          <div class="mascot">
+            <svg viewBox="2 16 32 36" role="img" aria-label="MeFood, la mascota de tu cocina">
+              <rect x="6" y="20" width="24" height="28" rx="7" fill="#f59e0b" />
+              <rect x="9" y="24" width="18" height="21" rx="5" fill="#fef3c7" />
+              <circle cx="15" cy="34" r="1.6" fill="#1e293b" />
+              <circle cx="22" cy="34" r="1.6" fill="#1e293b" />
+              <path id="mefood-mouth" d="M17 40 Q20 44.5 23 40" stroke="#1e293b" stroke-width="1.8" fill="none" stroke-linecap="round" />
+            </svg>
+            <span id="mascot-dot" class="dot"></span>
+          </div>
+          <div class="bar-main">
+            <div class="bar-row">
+              <div class="bar-title">
+                <span class="title">MeFood</span>
+                <span class="bar-sub">
+                  <span class="tag">Tu cocina con memoria</span>
+                  <span id="rules-status" class="rules" role="status">Modo local</span>
+                </span>
+              </div>
+              <span id="mascot-pill" class="pill ok">Al día</span>
+            </div>
+            <p id="mascot-message" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZONA INFERIOR -->
+      <div id="bottom-col" class="hud-col">
+        <section id="inspector" class="glass inspector">
+          <div id="insp-empty" class="insp-hint">👆 Toca un alimento (o su etiqueta) para ver sus detalles</div>
+          <div id="insp-detail" hidden>
+            <div class="insp-head">
+              <div class="insp-id">
+                <div id="insp-emoji" class="emoji-box">🥑</div>
+                <div style="min-width:0">
+                  <div class="insp-line1">
+                    <h3 id="insp-name">Aguacate</h3>
+                    <span id="insp-count" class="badge dark" hidden>×2</span>
+                    <span id="insp-badge" class="badge">Fresco</span>
+                  </div>
+                  <p id="insp-location" class="insp-sub"></p>
+                  <p id="insp-time"></p>
+                </div>
+              </div>
+              <button id="insp-close" type="button" class="x-btn" aria-label="Cerrar detalle">✕</button>
+            </div>
+            <p id="insp-source" class="insp-source none">Sin fuente verificada</p>
+            <div id="insp-actions">
+              <button id="insp-open" type="button" class="btn">🔓 Abrir</button>
+              <button id="insp-front" type="button" class="btn sky">⬆️ Al frente</button>
+              <button id="insp-consume" type="button" class="btn green">✅ Consumir</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="glass panel">
+          <div id="quick-chips" class="chips" role="group" aria-label="Alimentos. Arrastra uno a la nevera o a la alacena, o tócalo para elegir el destino"></div>
+          <form id="add-form" class="add-form" autocomplete="off">
+            <input id="food-input" type="text" maxlength="28" placeholder="Buscar o agregar (ej. Pera, Queso)…" aria-label="Buscar un alimento o agregar una compra" enterkeyhint="done" />
+            <button type="submit">+ Guardar</button>
+          </form>
+          <div class="row">
+            <button id="btn-fifo" type="button" class="btn amber grow">🔄 Rotar FIFO</button>
+            <button id="btn-day" type="button" class="btn">⏩ +1 Día</button>
+            <button id="btn-view" type="button" class="btn" aria-label="Recentrar vista">🎯</button>
+            <button id="btn-reset" type="button" class="btn">↺</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Catálogo y reconocimiento de productos (script clásico: también funciona desde file://) -->
+  <script src="config.js"></script>
+  <script src="js/catalogo.js"></script>
+  <script src="js/reglas.js"></script>
+  <script src="js/inventario.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* =====================================================================
+       CONFIGURACIÓN
+    ===================================================================== */
+    // Clave heredada de la marca anterior. NO renombrar: perdería los inventarios guardados (restricción C-01).
+    const STORAGE_KEY = 'fridgi-pancho-v2';
+    const FOV = 34;                                   // FOV menor = menos distorsión de perspectiva
+    const MODEL = { w: 5.0, h: 4.6, cy: 0.93 };       // zona 3D que debe caber en pantalla (incluye puertas abiertas)
+    const FRONT_CAP = 3;                              // grupos de producto visibles al frente por zona
+    const LABEL_H = 26;                               // alto aprox. de etiqueta (para evitar solapes)
+    const ZONES = ['pantry', 'fridge', 'veggie'];
+    const ZONE_NAMES = { pantry: 'Alacena', fridge: 'Nevera', veggie: 'Cajón de verduras' };
+    // Alturas (y) de cada nivel de estante, del más alto al más bajo
+    const ZONE_LEVELS = {
+      pantry: [1.35 - 0.08 + 0.025, 1.35 - 0.68],                       // entrepaño superior, piso
+      fridge: [-0.78 + 0.62 + 0.0175, -0.78 - 0.18 + 0.0175],           // repisa alta, repisa baja
+      veggie: [-0.78 - 0.78 - 0.26]
+    };
+    const levelMemory = new Map();   // producto -> nivel, para que no salten de estante
+    const Z_FRONT = 0.34, Z_BACK = -0.18;
+    const DRAWER_OUT = 0.48;
+
+    /* =====================================================================
+       UTILIDADES
+    ===================================================================== */
+    const $ = (id) => document.getElementById(id);
+    // norm viene de js/catalogo.js (ver el bloque CATÁLOGO más abajo)
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const plural = (n, s, p) => (n === 1 ? s : p);
+    const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const dayStamp = () => {
+      const d = new Date();
+      return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    };
+    const titleCase = (s) => s.trim().charAt(0).toUpperCase() + s.trim().slice(1);
+    const easeOutBack = (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+    function h(tag, cls, text) {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    /* =====================================================================
+       CATÁLOGO Y MODELO DE DATOS
+       shelfLife: días de vida útil cerrado · daysAfterOpen: días tras abrir
+    ===================================================================== */
+    // El catálogo y el reconocimiento de productos viven en js/catalogo.js (probado con node --test).
+    // Un nombre solo hereda propiedades de un producto si ES ese producto (nombre, sinónimo exacto,
+    // plural o singular). Nunca por coincidencia parcial: «Papaya» no es «Papa».
+    const { CATALOG, QUICK, DEFAULT_PROTO, norm, findProduct, buscarCoincidencias, zonaParaDestino } = window.MeFoodCatalogo;
+
+    function makeItem(name, proto, extra = {}) {
+      return {
+        id: uid(), name, emoji: proto.emoji, zone: proto.zone, type: proto.type,
+        shelfLife: proto.shelfLife, canOpen: proto.canOpen, refrigerateOnOpen: proto.refrigerateOnOpen,
+        daysAfterOpen: proto.daysAfterOpen, shape: proto.shape, color: proto.color,
+        daysStored: 0, openedAt: null, pinned: false, row: 'front', ...extra
+      };
+    }
+
+    function createInitialItems() {
+      const out = [];
+      const add = (name, extra = {}, n = 1) => {
+        const proto = CATALOG.find((p) => p.name === name);
+        for (let i = 0; i < n; i++) out.push(makeItem(name, proto, extra));
+      };
+      add('Pan tajado', { daysStored: 1 });
+      add('Atún', {}, 3);
+      add('Leche', { daysStored: 1 });
+      add('Aguacate', { daysStored: 6 });   // ya vencido: dispara la alerta de la mascota
+      add('Espinaca', { daysStored: 4 });   // vence hoy
+      add('Manzana', { daysStored: 1 }, 10);
+      return out;
+    }
+
+    /* Días restantes reales (considera vida útil cerrada y tras abrir) */
+    function daysLeft(it) {
+      let left = it.shelfLife - it.daysStored;
+      if (it.openedAt !== null) left = Math.min(left, it.daysAfterOpen - (it.daysStored - it.openedAt));
+      return left;
+    }
+    function statusOf(it) {
+      const left = daysLeft(it);
+      return { left, level: left < 0 ? 'expired' : left <= 2 ? 'urgent' : 'ok' };
+    }
+    const fifoCompare = (a, b) => daysLeft(a) - daysLeft(b) || b.daysStored - a.daysStored;
+
+    /* =====================================================================
+       ESTADO + PERSISTENCIA
+    ===================================================================== */
+    const state = {
+      items: [],
+      selectedId: null,
+      pantryOpen: true, fridgeOpen: true, drawerOpen: true,
+      userMoved: false,
+      camAnim: false,
+      camTarget: new THREE.Vector3(), camLook: new THREE.Vector3(),
+      viewX: 0, viewXTarget: 0, viewY: 0, viewYTarget: 0,
+      fit: { dist: 12, offsetY: 0, lookY: MODEL.cy },
+      focusTimer: null,
+      coldUntil: 0,
+      shadowDirty: true
+    };
+
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || data.v !== 2 || !Array.isArray(data.items)) return null;
+        const items = data.items
+          .filter((i) => i && typeof i.id === 'string' && typeof i.name === 'string' && ZONES.includes(i.zone))
+          .map((i) => ({
+            ...i,
+            name: String(i.name).slice(0, 28),
+            daysStored: Number(i.daysStored) || 0,
+            shelfLife: Number(i.shelfLife) || 5,
+            daysAfterOpen: Number(i.daysAfterOpen) || 0,
+            openedAt: i.openedAt === null || i.openedAt === undefined ? null : Number(i.openedAt),
+            pinned: !!i.pinned,
+            row: i.row === 'back' ? 'back' : 'front'
+          }));
+        return { items, stamp: Number(data.stamp) || dayStamp() };
+      } catch (_) { return null; }
+    }
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, stamp: dayStamp(), items: state.items })); } catch (_) {}
+    }
+
+    /* =====================================================================
+       RENDERER, CÁMARA Y CONTROLES
+    ===================================================================== */
+    const container = $('canvas-container');
+    const labelsLayer = $('labels-layer');
+    const els = { top: $('top-bar'), bottom: $('bottom-col') };
+    const viewport = () => ({ w: container.clientWidth || window.innerWidth, h: container.clientHeight || window.innerHeight });
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (err) {
+      $('webgl-error').hidden = false;
+      throw err;
+    }
+    const vp0 = viewport();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(vp0.w, vp0.h);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;       // sólo se recalcula cuando algo se mueve
+    container.appendChild(renderer.domElement);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault());
+    renderer.domElement.addEventListener('webglcontextrestored', () => { state.shadowDirty = true; invalidate(); });
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(FOV, vp0.w / vp0.h, 0.1, 120);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.minPolarAngle = Math.PI * 0.45;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.minAzimuthAngle = -Math.PI * 0.25;
+    controls.maxAzimuthAngle = Math.PI * 0.25;
+    // Ojo: 'start' se dispara con cualquier toque, incluso sin arrastrar.
+    // El usuario "toma el control" sólo cuando realmente arrastra, pellizca o usa la rueda (ver más abajo).
+    controls.addEventListener('change', () => invalidate());
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.7);
+    dirLight.position.set(4.5, 7.5, 6.5);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 22;
+    Object.assign(dirLight.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5 });
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.85);
+    rimLight.position.set(-5, 3, -4);
+    scene.add(rimLight);
+
+    /* ---------- Ajuste automático de cámara ---------- */
+    // Calcula la distancia para que MODEL quepa en el hueco libre entre la barra
+    // superior y el panel inferior, y desplaza la proyección para centrarlo ahí.
+    // Celular horizontal: los paneles pasan a una columna a la izquierda y el 3D usa el resto.
+    const sideMq = window.matchMedia('(orientation: landscape) and (max-height: 540px)');
+
+    function computeFit(w, h) {
+      const tr = els.top.getBoundingClientRect();
+      const br = els.bottom.getBoundingClientRect();
+      let x0 = 0, x1 = w, y0 = 0, y1 = h;
+      if (sideMq.matches) { x0 = Math.max(tr.right, br.right) + 8; y0 = 8; y1 = h - 8; }
+      else { y0 = tr.bottom + 8; y1 = br.top - 8; }
+
+      let freeW = x1 - x0, freeH = y1 - y0;
+      let cx = x0 + freeW / 2, cy = y0 + freeH / 2;
+      if (freeH < h * 0.32) { freeH = h * 0.32; cy = h / 2; }
+      if (freeW < w * 0.3) { freeW = w * 0.3; cx = w / 2; }
+
+      const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+      const distV = (MODEL.h * h) / (2 * tanHalf * freeH);
+      const distH = (MODEL.w * h) / (2 * tanHalf * freeW);
+      return { dist: Math.max(distV, distH, 6), offsetX: w / 2 - cx, offsetY: h / 2 - cy, lookY: MODEL.cy, toastTop: sideMq.matches ? 12 : tr.bottom + 8 };
+    }
+
+    // soft = true: ignora cambios mínimos del panel (p. ej. el inspector crece 8 px) para que el zoom no "respire"
+    function applyFit(animate = false, forceCamera = false, soft = false) {
+      const { w, h } = viewport();
+      const fit = computeFit(w, h);
+      const old = state.fit;
+      if (soft && old && Math.abs(fit.dist - old.dist) / old.dist < 0.03 &&
+          Math.abs(fit.offsetY - old.offsetY) < 12 && Math.abs(fit.offsetX - old.offsetX) < 12) return;
+      state.fit = fit;
+      document.documentElement.style.setProperty('--hud-top', fit.toastTop + 'px');
+      controls.minDistance = fit.dist * 0.3;
+      controls.maxDistance = fit.dist * 1.4;
+      state.viewXTarget = fit.offsetX;
+      state.viewYTarget = fit.offsetY;
+      if (!animate) {
+        state.viewX = fit.offsetX;
+        state.viewY = fit.offsetY;
+        camera.setViewOffset(w, h, state.viewX, state.viewY, w, h);
+      }
+      if (forceCamera || !state.userMoved) {
+        state.camTarget.set(0, fit.lookY + 0.15, fit.dist);
+        state.camLook.set(0, fit.lookY, 0);
+        if (animate) {
+          state.camAnim = true;
+        } else {
+          camera.position.copy(state.camTarget);
+          controls.target.copy(state.camLook);
+          state.camAnim = false;
+        }
+      }
+      invalidate();
+    }
+
+    function returnToOverview() {
+      clearTimeout(state.focusTimer);
+      state.userMoved = false;
+      applyFit(true, true);
+    }
+
+    // Se llama sólo cuando el usuario de verdad arrastra, pellizca o usa la rueda
+    function userTookControl() {
+      state.userMoved = true;
+      state.camAnim = false;
+      clearTimeout(state.focusTimer);
+    }
+
+    function focusOn(worldPos, ms = 2400) {
+      clearTimeout(state.focusTimer);
+      const dist = Math.max(controls.minDistance * 1.2, state.fit.dist * 0.62);
+      state.camLook.copy(worldPos);
+      state.camTarget.set(worldPos.x * 0.2, worldPos.y + 0.12, dist);
+      state.camAnim = true;
+      invalidate();
+      state.focusTimer = setTimeout(returnToOverview, ms);
+    }
+
+    /* =====================================================================
+       MATERIALES Y GEOMETRÍAS (compartidos / en caché)
+    ===================================================================== */
+    const geoCache = new Map();
+    const G = (key, make) => { let g = geoCache.get(key); if (!g) { g = make(); geoCache.set(key, g); } return g; };
+    const matCache = new Map();
+    const M = (key, make) => { let m = matCache.get(key); if (!m) { m = make(); matCache.set(key, m); } return m; };
+    const foodMat = (color) => M('food' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.05 }));
+
+    function createFrostTexture(isExterior) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 512;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      if (isExterior) { grad.addColorStop(0, '#eef7fd'); grad.addColorStop(0.5, '#d6eaf8'); grad.addColorStop(1, '#cbe3f5'); }
+      else { grad.addColorStop(0, '#f4fbff'); grad.addColorStop(0.5, '#e2f2fc'); grad.addColorStop(1, '#d3ebf9'); }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.save();
+      ctx.strokeStyle = isExterior ? 'rgba(255,255,255,0.55)' : 'rgba(56,189,248,0.22)';
+      ctx.lineWidth = isExterior ? 6 : 8;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const y = 65 + i * 76;
+        ctx.beginPath();
+        ctx.moveTo(20, y);
+        ctx.bezierCurveTo(150, y - 28, 340, y + 28, 492, y - 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (!isExterior) {
+        ctx.fillStyle = 'rgba(148,163,184,0.22)';
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(140 + i * 40, 26, 26, 8, 4); else ctx.rect(140 + i * 40, 26, 26, 8);
+          ctx.fill();
+        }
+      }
+      for (let i = 0; i < 42; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(Math.random() * 512, Math.random() * 512, 1.5 + Math.random() * 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const v = ctx.createRadialGradient(256, 256, 130, 256, 256, 350);
+      v.addColorStop(0, 'rgba(255,255,255,0)');
+      v.addColorStop(1, 'rgba(186,230,253,0.42)');
+      ctx.fillStyle = v;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    }
+
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.55, metalness: 0.05 });
+    const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0xb07840, roughness: 0.6, metalness: 0.05 });
+    const pantryInteriorMat = new THREE.MeshStandardMaterial({ color: 0xfef6e4, roughness: 0.7, metalness: 0.02 });
+    const fridgeBodyMat = new THREE.MeshStandardMaterial({ map: createFrostTexture(true), roughness: 0.24, metalness: 0.12 });
+    const fridgeInteriorMat = new THREE.MeshStandardMaterial({ map: createFrostTexture(false), roughness: 0.38, metalness: 0.08 });
+    // Sin "transmission": evita un render pass extra de toda la escena (muy costoso en móvil)
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.32, roughness: 0.12, metalness: 0.05 });
+    const neonPantry = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    const neonFridge = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const neonVeggie = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const handleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.25 });
+
+    /* =====================================================================
+       ESCENA: ALACENA + NEVERA + CAJÓN
+    ===================================================================== */
+    const rootGroup = new THREE.Group();
+    rootGroup.position.y = 0.88;
+    scene.add(rootGroup);
+
+    const box = (w, hh, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat);
+
+    // --- Alacena ---
+    const pantryGroup = new THREE.Group();
+    pantryGroup.position.set(0, 1.35, 0);
+    rootGroup.add(pantryGroup);
+    const pW = 3.4, pH = 1.45, pD = 1.15;
+
+    const pBack = box(pW, pH, 0.08, pantryInteriorMat);
+    pBack.position.set(0, 0, -pD / 2 + 0.04); pBack.receiveShadow = true; pBack.userData = { interactiveDoor: 'pantry' };
+    const pTop = box(pW + 0.08, 0.09, pD + 0.06, woodMat);
+    pTop.position.set(0, pH / 2, 0); pTop.castShadow = true; pTop.userData = { interactiveDoor: 'pantry' };
+    const pBottom = box(pW + 0.06, 0.09, pD + 0.04, woodMat);
+    pBottom.position.set(0, -pH / 2, 0); pBottom.receiveShadow = true;
+    const pShelf = box(pW - 0.08, 0.05, pD - 0.08, woodDarkMat);
+    pShelf.position.set(0, -0.08, 0); pShelf.castShadow = pShelf.receiveShadow = true;
+    const pLeftWall = box(0.08, pH, pD, woodMat);
+    pLeftWall.position.set(-pW / 2 + 0.04, 0, 0); pLeftWall.castShadow = true;
+    const pRightWall = box(0.08, pH, pD, woodMat);
+    pRightWall.position.set(pW / 2 - 0.04, 0, 0); pRightWall.castShadow = true;
+    const pNeon = box(pW * 0.7, 0.02, 0.02, neonPantry);
+    pNeon.position.set(0, pH / 2 + 0.055, pD / 2 - 0.05);
+    pantryGroup.add(pBack, pTop, pBottom, pShelf, pLeftWall, pRightWall, pNeon);
+
+    const pDoorW = pW / 2 - 0.05;
+    const pantryLeftPivot = new THREE.Group();
+    pantryLeftPivot.position.set(-pW / 2 + 0.04, 0, pD / 2 - 0.02);
+    const pLeftDoor = box(pDoorW, pH - 0.08, 0.05, woodMat);
+    pLeftDoor.position.set(pDoorW / 2, 0, 0); pLeftDoor.castShadow = true; pLeftDoor.userData = { interactiveDoor: 'pantry' };
+    pantryLeftPivot.add(pLeftDoor);
+    const pantryRightPivot = new THREE.Group();
+    pantryRightPivot.position.set(pW / 2 - 0.04, 0, pD / 2 - 0.02);
+    const pRightDoor = box(pDoorW, pH - 0.08, 0.05, woodMat);
+    pRightDoor.position.set(-pDoorW / 2, 0, 0); pRightDoor.castShadow = true; pRightDoor.userData = { interactiveDoor: 'pantry' };
+    pantryRightPivot.add(pRightDoor);
+    pantryGroup.add(pantryLeftPivot, pantryRightPivot);
+
+    // --- Nevera ---
+    const fridgeGroup = new THREE.Group();
+    fridgeGroup.position.set(0, -0.78, 0);
+    rootGroup.add(fridgeGroup);
+    const fW = 3.55, fH = 2.35, fD = 1.25;
+
+    const fBack = box(fW, fH, 0.09, fridgeInteriorMat);
+    fBack.position.set(0, 0, -fD / 2 + 0.045); fBack.receiveShadow = true; fBack.userData = { interactiveDoor: 'fridge' };
+    const fTop = box(fW + 0.08, 0.1, fD + 0.06, fridgeBodyMat);
+    fTop.position.set(0, fH / 2, 0); fTop.castShadow = true; fTop.userData = { interactiveDoor: 'fridge' };
+    const fBottom = box(fW + 0.08, 0.12, fD + 0.06, fridgeBodyMat);
+    fBottom.position.set(0, -fH / 2, 0); fBottom.receiveShadow = true;
+    const fLeftWall = box(0.09, fH, fD, fridgeBodyMat);
+    fLeftWall.position.set(-fW / 2 + 0.045, 0, 0); fLeftWall.castShadow = true;
+    const fRightWall = box(0.09, fH, fD, fridgeBodyMat);
+    fRightWall.position.set(fW / 2 - 0.045, 0, 0); fRightWall.castShadow = true;
+    const fGlassShelf = box(fW - 0.14, 0.035, fD - 0.12, glassMat);
+    fGlassShelf.position.set(0, -0.18, 0); fGlassShelf.receiveShadow = true;
+    const fGlassShelf2 = box(fW - 0.14, 0.035, fD - 0.12, glassMat);
+    fGlassShelf2.position.set(0, 0.62, 0); fGlassShelf2.receiveShadow = true;
+    const fNeon = box(fW * 0.65, 0.02, 0.02, neonFridge);
+    fNeon.position.set(0, fH / 2 - 0.08, fD / 2 - 0.06);
+    fridgeGroup.add(fBack, fTop, fBottom, fLeftWall, fRightWall, fGlassShelf, fGlassShelf2, fNeon);
+
+    // Partículas de aire frío: sólo se animan unos segundos al abrir la nevera
+    const COLD_N = 28;
+    const coldGeo = new THREE.BufferGeometry();
+    const coldPos = new Float32Array(COLD_N * 3);
+    for (let i = 0; i < COLD_N; i++) {
+      coldPos[i * 3] = (Math.random() - 0.5) * (fW - 0.6);
+      coldPos[i * 3 + 1] = Math.random() * 1.4 - 0.2;
+      coldPos[i * 3 + 2] = (Math.random() - 0.5) * (fD - 0.35);
+    }
+    coldGeo.setAttribute('position', new THREE.BufferAttribute(coldPos, 3));
+    const coldAir = new THREE.Points(coldGeo, new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.08, transparent: true, opacity: 0.72, depthWrite: false }));
+    coldAir.raycast = () => {};
+    fridgeGroup.add(coldAir);
+
+    // Cajón de verduras
+    const veggieDrawerGroup = new THREE.Group();
+    veggieDrawerGroup.position.set(0, -0.78, 0);
+    fridgeGroup.add(veggieDrawerGroup);
+    const dW = fW - 0.22, dH = 0.62, dD = fD - 0.14;
+    const dBase = box(dW, 0.05, dD, fridgeInteriorMat);
+    dBase.position.set(0, -dH / 2 + 0.025, 0); dBase.receiveShadow = true; dBase.userData = { interactiveDoor: 'drawer' };
+    const dFront = box(dW, dH * 0.68, 0.04, glassMat);
+    dFront.position.set(0, -dH * 0.14, dD / 2 - 0.02); dFront.userData = { interactiveDoor: 'drawer' };
+    const dTrim = box(dW, 0.03, 0.05, neonVeggie);
+    dTrim.position.set(0, dH * 0.2, dD / 2 - 0.015); dTrim.userData = { interactiveDoor: 'drawer' };
+    veggieDrawerGroup.add(dBase, dFront, dTrim);
+
+    // Puerta de la nevera
+    const fridgeDoorPivot = new THREE.Group();
+    fridgeDoorPivot.position.set(fW / 2 - 0.04, 0, fD / 2 - 0.02);
+    fridgeGroup.add(fridgeDoorPivot);
+    const fridgeDoor = box(fW - 0.08, fH - 0.08, 0.07, fridgeBodyMat);
+    fridgeDoor.position.set(-(fW - 0.08) / 2, 0, 0); fridgeDoor.castShadow = true; fridgeDoor.userData = { interactiveDoor: 'fridge' };
+    const doorHandle = box(0.05, 0.55, 0.08, handleMat);
+    doorHandle.position.set(-(fW - 0.24), 0.15, 0.06); doorHandle.userData = { interactiveDoor: 'fridge' };
+    fridgeDoorPivot.add(fridgeDoor, doorHandle);
+
+    /* =====================================================================
+       LÓGICA FIFO
+    ===================================================================== */
+    // Por zona y producto: el más urgente/antiguo va al frente, el resto atrás (agrupado).
+    // Sólo FRONT_CAP productos distintos van al frente, salvo los urgentes/vencidos/abiertos.
+    function autoPrioritize() {
+      for (const zone of ZONES) {
+        const groups = new Map();
+        for (const it of state.items) {
+          if (it.zone !== zone) continue;
+          const k = norm(it.name);
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(it);
+        }
+        const list = [...groups.values()];
+        list.forEach((m) => m.sort(fifoCompare));
+        list.sort((a, b) => fifoCompare(a[0], b[0]));
+        list.forEach((members, rank) => {
+          const head = members[0];
+          const headFront = rank < FRONT_CAP || statusOf(head).level !== 'ok' || head.openedAt !== null;
+          members.forEach((m) => { m.row = (m === head && headFront) || m.pinned ? 'front' : 'back'; });
+        });
+      }
+    }
+    const advanceDays = (n) => state.items.forEach((it) => { it.daysStored += n; });
+    const selectedItem = () => state.items.find((i) => i.id === state.selectedId) || null;
+    const mostUrgentId = () => (state.items.length ? [...state.items].sort(fifoCompare)[0].id : null);
+    const zoneVisible = (zone) => (zone === 'pantry' ? state.pantryOpen : state.fridgeOpen);
+    const drawerEffectiveOpen = () => state.fridgeOpen && state.drawerOpen;
+
+    /* =====================================================================
+       FIGURAS 3D DE ALIMENTOS (geometrías y materiales compartidos)
+    ===================================================================== */
+    function singleShape(shape, mat) {
+      let m;
+      switch (shape) {
+        case 'leaf': {
+          m = new THREE.Group();
+          const geo = G('leaf', () => new THREE.SphereGeometry(0.13, 12, 8));
+          for (let i = -1; i <= 1; i++) {
+            const leaf = new THREE.Mesh(geo, mat);
+            leaf.scale.set(1.1, 0.32, 0.75);
+            leaf.position.set(i * 0.08, 0.08 + Math.abs(i) * 0.02, i * 0.03);
+            leaf.rotation.z = -i * 0.25;
+            m.add(leaf);
+          }
+          break;
+        }
+        case 'sphere':
+          m = new THREE.Mesh(G('sphere', () => new THREE.SphereGeometry(0.13, 16, 12)), mat);
+          m.position.y = 0.13; break;
+        case 'pear':
+          m = new THREE.Mesh(G('pear', () => new THREE.SphereGeometry(0.135, 14, 12)), mat);
+          m.scale.set(0.9, 1.22, 0.85); m.position.y = 0.15; break;
+        case 'carton': {
+          m = new THREE.Mesh(G('carton', () => new THREE.BoxGeometry(0.22, 0.36, 0.22)), mat);
+          m.position.y = 0.18;
+          const cap = new THREE.Mesh(G('cartonCap', () => new THREE.ConeGeometry(0.15, 0.08, 4)),
+            M('cartonCap', () => new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })));
+          cap.rotation.y = Math.PI / 4; cap.position.y = 0.22;
+          m.add(cap); break;
+        }
+        case 'cup':
+          m = new THREE.Mesh(G('cup', () => new THREE.CylinderGeometry(0.14, 0.1, 0.2, 14)), mat);
+          m.position.y = 0.1; break;
+        case 'loaf': {
+          m = new THREE.Mesh(G('loaf', () => new THREE.BoxGeometry(0.32, 0.18, 0.18)), mat);
+          m.position.y = 0.09;
+          const crust = new THREE.Mesh(G('crust', () => new THREE.CylinderGeometry(0.09, 0.09, 0.32, 10)),
+            M('crust', () => new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.6 })));
+          crust.rotation.z = Math.PI / 2; crust.position.y = 0.09;
+          m.add(crust); break;
+        }
+        case 'jar': {
+          m = new THREE.Mesh(G('jar', () => new THREE.CylinderGeometry(0.12, 0.12, 0.24, 14)), mat);
+          m.position.y = 0.12;
+          const lid = new THREE.Mesh(G('lid', () => new THREE.CylinderGeometry(0.125, 0.125, 0.05, 14)),
+            M('lid', () => new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 })));
+          lid.position.y = 0.14;
+          m.add(lid); break;
+        }
+        case 'can':
+          m = new THREE.Mesh(G('can', () => new THREE.CylinderGeometry(0.11, 0.11, 0.18, 16)), mat);
+          m.position.y = 0.09; break;
+        default:
+          m = new THREE.Mesh(G('sphere', () => new THREE.SphereGeometry(0.13, 16, 12)), mat);
+          m.position.y = 0.14;
+      }
+      return m;
+    }
+
+    const MINI_OFFSETS = [[-0.07, 0, -0.05], [0.07, 0, -0.05], [-0.06, 0, 0.06], [0.06, 0, 0.06], [0, 0.11, 0]];
+
+    function buildBody(v) {
+      const rep = v.rep;
+      const count = v.members.length;
+      const body = new THREE.Group();
+      const mat = foodMat(rep.color);
+
+      if (count > 1) {
+        const n = Math.min(count, 5);
+        for (let i = 0; i < n; i++) {
+          // El mini va dentro de un grupo escalado: así su altura también escala y no "flota"
+          const wrap = new THREE.Group();
+          wrap.add(singleShape(rep.shape, mat));
+          wrap.scale.setScalar(0.55);
+          wrap.position.set(...MINI_OFFSETS[i]);
+          body.add(wrap);
+        }
+        if (rep.type === 'veggie') {
+          const bag = new THREE.Mesh(G('bag', () => new THREE.CylinderGeometry(0.18, 0.21, 0.32, 14)),
+            M('bag', () => new THREE.MeshPhysicalMaterial({ color: 0xd1fae5, transparent: true, opacity: 0.44, roughness: 0.22, metalness: 0.02 })));
+          bag.position.y = 0.16;
+          const tie = new THREE.Mesh(G('tie', () => new THREE.TorusGeometry(0.065, 0.018, 8, 14)),
+            M('tie', () => new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 })));
+          tie.rotation.x = Math.PI / 2; tie.position.y = 0.32;
+          body.add(bag, tie);
+        } else {
+          const pantry = rep.zone === 'pantry';
+          const pack = new THREE.Mesh(G('pack', () => new THREE.BoxGeometry(0.38, 0.3, 0.3)),
+            M('pack' + pantry, () => new THREE.MeshPhysicalMaterial({ color: pantry ? 0xfef3c7 : 0xe0f2fe, transparent: true, opacity: 0.48, roughness: 0.2, metalness: 0.05 })));
+          pack.position.y = 0.15;
+          const rim = new THREE.Mesh(G('rim', () => new THREE.BoxGeometry(0.4, 0.03, 0.32)),
+            M('rim' + pantry, () => new THREE.MeshStandardMaterial({ color: pantry ? 0xd97706 : 0x0284c7, roughness: 0.35 })));
+          rim.position.y = 0.3;
+          body.add(pack, rim);
+        }
+      } else {
+        body.add(singleShape(rep.shape, mat));
+      }
+
+      body.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = !c.material.transparent;
+          c.receiveShadow = true;
+          c.userData.entryKey = v.key;
+        }
+      });
+      return body;
+    }
+
+    /* =====================================================================
+       ENTRADAS VISUALES (malla 3D + etiqueta HTML por producto/grupo)
+    ===================================================================== */
+    const entries = new Map();
+    const haloGeo = new THREE.RingGeometry(0.16, 0.21, 24).rotateX(-Math.PI / 2);
+
+    function createEntry(v) {
+      const group = new THREE.Group();
+      const haloMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      halo.position.y = 0.01; halo.visible = false; halo.raycast = () => {};
+      const body = new THREE.Group();
+      group.add(halo, body);
+      rootGroup.add(group);
+
+      const el = h('div', 'lbl');
+      const chip = h('button', 'chip3d');
+      chip.type = 'button';
+      el.appendChild(chip);
+      labelsLayer.appendChild(el);
+
+      const e = {
+        key: v.key, group, halo, haloMat, body, bodySig: '', el, chip, labelSig: '',
+        local: new THREE.Vector3(), target: new THREE.Vector3(),
+        zone: v.zone, row: v.row, repId: v.rep.id, memberIds: new Set(),
+        visible: true, w: 90, anim: null
+      };
+      chip.addEventListener('click', (ev) => { ev.stopPropagation(); selectFood(e.repId); });
+      entries.set(v.key, e);
+      return e;
+    }
+
+    function removeEntry(e) {
+      rootGroup.remove(e.group);
+      e.haloMat.dispose();          // geometrías y materiales de comida son compartidos: no se liberan
+      e.el.remove();
+      entries.delete(e.key);
+    }
+
+    const entryForItem = (id) => { for (const e of entries.values()) if (e.memberIds.has(id)) return e; return null; };
+
+    function buildVisual() {
+      const visual = [];
+      const backGroups = new Map();
+      for (const it of state.items) {
+        if (it.row === 'back') {
+          const key = `${it.zone}|${norm(it.name)}`;
+          let g = backGroups.get(key);
+          if (!g) { g = { key, zone: it.zone, row: 'back', members: [] }; backGroups.set(key, g); visual.push(g); }
+          g.members.push(it);
+        } else {
+          visual.push({ key: 'item|' + it.id, zone: it.zone, row: 'front', members: [it] });
+        }
+      }
+      for (const v of visual) { v.members.sort(fifoCompare); v.rep = v.members[0]; }
+      return visual;
+    }
+
+    // Reparte los productos entre los niveles de cada zona (alacena y nevera tienen 2) y,
+    // dentro de cada nivel, a lo ancho del estante. Un producto y sus unidades del fondo
+    // comparten nivel. Cada producto recuerda su nivel para no saltar de estante al comprar.
+    function layoutZones(visual) {
+      for (const zone of ZONES) {
+        const inZone = visual.filter((v) => v.zone === zone);
+        const levels = ZONE_LEVELS[zone];
+
+        // Producto -> unidad más urgente (para ordenar)
+        const best = new Map();
+        inZone.forEach((v) => {
+          const k = norm(v.rep.name);
+          const cur = best.get(k);
+          if (!cur || fifoCompare(v.rep, cur) < 0) best.set(k, v.rep);
+        });
+        const keys = [...best.entries()].sort((a, b) => fifoCompare(a[1], b[1])).map(([k]) => k);
+
+        // Limpia memoria de productos que ya no están en la zona
+        for (const mk of [...levelMemory.keys()]) {
+          if (mk.startsWith(zone + '|') && !keys.includes(mk.slice(zone.length + 1))) levelMemory.delete(mk);
+        }
+        // Los nuevos van al nivel con menos productos (empate: el más alto)
+        const counts = levels.map(() => 0);
+        keys.forEach((k) => { const lv = levelMemory.get(zone + '|' + k); if (lv !== undefined) counts[lv]++; });
+        keys.forEach((k) => {
+          const mk = zone + '|' + k;
+          if (levelMemory.has(mk)) return;
+          let lv = 0;
+          counts.forEach((c, i) => { if (c < counts[lv]) lv = i; });
+          levelMemory.set(mk, lv);
+          counts[lv]++;
+        });
+        inZone.forEach((v) => { v.y = levels[levelMemory.get(zone + '|' + norm(v.rep.name))]; v.level = levelMemory.get(zone + '|' + norm(v.rep.name)); });
+
+        // Posiciones en x, nivel por nivel
+        levels.forEach((_, lv) => {
+          const front = inZone.filter((v) => v.level === lv && v.row === 'front').sort((a, b) => fifoCompare(a.rep, b.rep));
+          const back = inZone.filter((v) => v.level === lv && v.row === 'back').sort((a, b) => fifoCompare(a.rep, b.rep));
+          const stepF = front.length > 1 ? Math.min(1.15, 2.7 / (front.length - 1)) : 1.15;
+          const stepB = back.length > 1 ? Math.min(1.15, 2.7 / (back.length - 1)) : 1.15;
+          const shift = front.length && back.length && front.length % 2 === back.length % 2 ? -stepF / 2 : 0;
+          front.forEach((v, i) => { v.x = (i - (front.length - 1) / 2) * stepF; });
+          back.forEach((v, i) => { v.x = clamp((i - (back.length - 1) / 2) * stepB + shift, -1.3, 1.3); });
+        });
+      }
+    }
+
+    function timeShort(it) {
+      const st = statusOf(it);
+      return st.level === 'expired' ? 'vencido' : st.left === 0 ? 'vence hoy' : `${it.daysStored}d`;
+    }
+
+    function syncScene() {
+      const visual = buildVisual();
+      layoutZones(visual);
+      const now = performance.now();
+      const seen = new Set();
+
+      for (const v of visual) {
+        seen.add(v.key);
+        let e = entries.get(v.key);
+        const isNew = !e;
+        if (!e) e = createEntry(v);
+
+        const count = v.members.length;
+        const bodySig = `${v.rep.shape}|${v.rep.color}|${v.rep.type}|${v.zone}|${Math.min(count, 5)}`;
+        if (e.bodySig !== bodySig) {
+          e.group.remove(e.body);
+          e.body = buildBody(v);
+          e.group.add(e.body);
+          e.bodySig = bodySig;
+        }
+
+        e.zone = v.zone; e.row = v.row; e.repId = v.rep.id;
+        e.memberIds = new Set(v.members.map((m) => m.id));
+        e.target.set(v.x, v.y, v.row === 'front' ? Z_FRONT : Z_BACK);
+        if (isNew) { e.local.copy(e.target); e.anim = { type: 'pop', t0: now }; }
+
+        const st = statusOf(v.rep);
+        const isSel = e.memberIds.has(state.selectedId);
+        e.halo.visible = isSel;
+        e.visible = zoneVisible(v.zone);
+        e.el.style.display = e.visible ? '' : 'none';
+        e.el.className = 'lbl' + (st.level !== 'ok' ? ' ' + st.level : '') + (v.row === 'back' ? ' back' : '') + (isSel ? ' sel' : '');
+
+        // Sólo se reconstruye el contenido de la etiqueta si cambió
+        const countTxt = v.row === 'back' && count > 1 ? '+' + count : '';
+        const sig = `${v.rep.emoji}|${v.rep.name}|${countTxt}|${timeShort(v.rep)}`;
+        if (e.labelSig !== sig) {
+          const kids = [h('span', '', v.rep.emoji), h('span', '', v.rep.name)];
+          if (countTxt) kids.push(h('span', 'tag3d', countTxt));
+          kids.push(h('span', 'dim', '· ' + timeShort(v.rep)));
+          e.chip.replaceChildren(...kids);
+          e.labelSig = sig;
+        }
+        if (e.visible) e.w = e.chip.offsetWidth || e.w;
+      }
+
+      for (const e of [...entries.values()]) if (!seen.has(e.key)) removeEntry(e);
+
+      updateHud();
+      updateInspector();
+      state.shadowDirty = true;
+      invalidate();
+    }
+
+    /* =====================================================================
+       HUD: mascotas + inspector
+    ===================================================================== */
+    function updateHud() {
+      const rated = state.items.map((i) => ({ i, st: statusOf(i) }));
+      const expired = rated.filter((r) => r.st.level === 'expired');
+      const urgent = rated.filter((r) => r.st.level === 'urgent');
+      const dot = $('mascot-dot'), pill = $('mascot-pill'), msg = $('mascot-message');
+      let sad = false;
+
+      if (expired.length) {
+        sad = true;
+        const it = expired.map((r) => r.i).sort(fifoCompare)[0];
+        dot.className = 'dot bad';
+        pill.className = 'pill bad';
+        pill.textContent = `${expired.length} ${plural(expired.length, 'vencido', 'vencidos')}`;
+        msg.textContent = `¡Ojo! ${it.name} lleva ${it.daysStored} ${plural(it.daysStored, 'día', 'días')} guardado y ya está vencido. Lo puse al frente para sacarlo primero.`;
+      } else if (urgent.length) {
+        const it = urgent.map((r) => r.i).sort(fifoCompare)[0];
+        const left = daysLeft(it);
+        dot.className = 'dot warn';
+        pill.className = 'pill warn';
+        pill.textContent = `${urgent.length} por consumir`;
+        msg.textContent = left === 0
+          ? `${it.name} vence hoy. Mejor consúmelo primero.`
+          : `${it.name} vence en ${left} ${plural(left, 'día', 'días')}. Lo dejé al frente para que no se olvide.`;
+      } else {
+        dot.className = 'dot';
+        pill.className = 'pill ok';
+        pill.textContent = 'Al día';
+        msg.textContent = 'Todo en orden por ahora. Toca puertas o cajones en 3D para abrir o cerrar.';
+      }
+      $('mefood-mouth').setAttribute('d', sad ? 'M17 43 Q20 39.5 23 43' : 'M17 40 Q20 44.5 23 40');
+    }
+
+    function updateInspector() {
+      const detail = $('insp-detail'), empty = $('insp-empty');
+      const item = selectedItem();
+      if (!item) {
+        state.selectedId = null;
+        detail.hidden = true; empty.hidden = false;
+        return;
+      }
+      detail.hidden = false; empty.hidden = true;
+
+      const st = statusOf(item);
+      const sameProduct = state.items.filter((i) => norm(i.name) === norm(item.name)).length;
+      const stored = `${item.daysStored} ${plural(item.daysStored, 'día', 'días')} guardado`;
+
+      $('insp-emoji').textContent = item.emoji;
+      $('insp-name').textContent = item.name;
+      const cnt = $('insp-count');
+      cnt.hidden = sameProduct < 2;
+      cnt.textContent = '×' + sameProduct;
+      $('insp-location').textContent = `${ZONE_NAMES[item.zone]} · ${item.row === 'front' ? 'Frente (visible)' : 'Fondo (reserva)'}`;
+
+      const timeEl = $('insp-time');
+      timeEl.className = st.level === 'ok' ? '' : st.level;
+      if (st.level === 'expired') timeEl.textContent = `Vencido hace ${-st.left} ${plural(-st.left, 'día', 'días')} · ${stored}`;
+      else if (st.left === 0) timeEl.textContent = `Vence hoy · ${stored}`;
+      else timeEl.textContent = `Quedan ${st.left} ${plural(st.left, 'día', 'días')} · ${stored}`;
+
+      const badge = $('insp-badge');
+      const opened = item.openedAt !== null;
+      if (st.level === 'expired') { badge.textContent = 'Vencido'; badge.className = 'badge red'; }
+      else if (opened) { badge.textContent = 'Abierto'; badge.className = 'badge amber'; }
+      else if (st.level === 'urgent') { badge.textContent = 'Por vencer'; badge.className = 'badge amber'; }
+      else if (item.canOpen) { badge.textContent = 'Cerrado'; badge.className = 'badge'; }
+      else { badge.textContent = 'Fresco'; badge.className = 'badge green'; }
+
+      const btnOpen = $('insp-open');
+      btnOpen.hidden = !item.canOpen;
+      btnOpen.disabled = opened;
+      btnOpen.textContent = opened ? '✔ Ya abierto' : item.refrigerateOnOpen && item.zone !== 'fridge' ? '❄️ Abrir (a nevera)' : '🔓 Abrir';
+      $('insp-actions').style.gridTemplateColumns = `repeat(${item.canOpen ? 3 : 2}, 1fr)`;
+
+      const btnFront = $('insp-front');
+      btnFront.disabled = item.row === 'front';
+
+      const btnConsume = $('insp-consume');
+      btnConsume.textContent = st.level === 'expired' ? '🗑️ Desechar' : '✅ Consumir';
+      btnConsume.className = 'btn ' + (st.level === 'expired' ? 'red' : 'green');
+      renderFuente(item);
+    }
+
+    /* Fuente de la duración. Solo se muestra si el nombre coincide EXACTO con una regla aplicada en esta
+       sesión y los valores del ítem son los de esa regla (un valor personalizado no lleva fuente).
+       Fuente, URL y nota no se guardan en el inventario: se derivan aquí. */
+    function reglaDeItem(it) {
+      const hit = window.MeFoodInventario.reglaParaItem(it, reglasEstado.aplicadas, norm);
+      const r = hit && hit.regla;
+      return r && it.shelfLife === r.shelfLife && it.daysAfterOpen === r.daysAfterOpen ? r : null;
+    }
+    const contextoRegionalDe = (it) => (CATALOG.find((p) => norm(p.name) === norm(it.name)) || {}).contextoRegional || null;
+    function renderFuente(item) {
+      const el = $('insp-source');
+      const r = reglaDeItem(item);
+      if (!r) {
+        el.className = 'insp-source none';
+        if (contextoRegionalDe(item)) {
+          // Conservación que depende de prácticas regionales: manda el empaque o el productor, no una cifra genérica.
+          el.textContent = 'Sin fuente verificada · guíate por el empaque o el productor';
+          el.title = 'La duración de este producto depende del productor, del lavado y de cómo se vendió. Sigue la fecha y las indicaciones del empaque. La cifra mostrada es una referencia local, no una regla verificada, y no indica seguridad alimentaria.';
+        } else {
+          el.textContent = 'Sin fuente verificada';
+          el.title = 'La duración es una referencia del catálogo local, sin fuente verificada.';
+        }
+        return;
+      }
+      el.className = 'insp-source';
+      const origen = r.sourceRecordId
+        ? ` Origen: ${r.fuente}, versión ${r.sourceVersion} (${r.sourceDataDate}), registro ${r.sourceRecordId} «${r.sourceRecordName}», campo ${r.sourceField}: ${r.sourceRange} ${r.sourceMetric}. ${r.conversionMethod}.`
+        : '';
+      el.title = `${r.fuente}. ${r.nota}${origen} Referencia de frescura y calidad, no garantía de seguridad alimentaria.`;
+      const enlace = document.createElement('a');
+      enlace.href = r.url; enlace.target = '_blank'; enlace.rel = 'noopener noreferrer';
+      enlace.textContent = new URL(r.url).hostname;
+      el.replaceChildren(h('span', '', `Fuente: ${r.fuente} · `), enlace, h('span', '', ' · referencia de frescura'));
+    }
+
+    let toastTimer;
+    function showToast(text) {
+      $('toast-text').textContent = text;
+      $('toast').classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2400);
+    }
+
+    /* =====================================================================
+       ACCIONES
+    ===================================================================== */
+    function selectFood(id) {
+      state.selectedId = state.selectedId === id ? null : id;
+      syncScene();
+      const e = state.selectedId && entryForItem(state.selectedId);
+      if (e) e.anim = { type: 'pulse', t0: performance.now() };
+    }
+
+    function worldPosOf(entry) {
+      const p = entry.target.clone();
+      p.y += rootGroup.position.y;
+      if (entry.zone === 'veggie' && drawerEffectiveOpen()) p.z += DRAWER_OUT;
+      return p;
+    }
+    function focusOnItem(id) {
+      const e = entryForItem(id);
+      if (e) focusOn(worldPosOf(e));
+    }
+    const puffCold = () => { state.coldUntil = performance.now() + 2600; };
+
+    const lugarDe = (d) => (d === 'alacena' ? 'la alacena' : 'la nevera');
+
+    /* destino: 'nevera' | 'alacena' | null (lugar natural, como el formulario de texto).
+       Devuelve true si guardó el alimento. Si el destino no corresponde, no guarda y MeFood explica por qué. */
+    function addPurchasedFood(raw, destino = null) {
+      const clean = raw.trim().replace(/\s+/g, ' ').slice(0, 28);
+      if (!clean) return false;
+      const found = findProduct(clean);
+      const proto = found ? found.proto : DEFAULT_PROTO;
+      const z = zonaParaDestino(found ? found.proto : null, destino);
+      if (!z.ok) { showToast(`⚠️ ${z.motivo}`); return false; }
+      const name = found ? proto.name : titleCase(clean);   // nombre canónico: «manzanas» agrupa con «Manzana»
+      const item = makeItem(name, proto, z.zone !== proto.zone ? { zone: z.zone } : {});
+      // Si se guarda en otra condición que la natural (p. ej. cebolla en el cajón frío), usa la regla de ESA condición; si no hay, queda el valor local.
+      const regla = found ? window.MeFoodInventario.reglaParaItem(item, reglasEstado.aplicadas, norm) : null;
+      if (regla) {
+        const g = regla.regla;
+        item.shelfLife = g.shelfLife; item.canOpen = g.canOpen; item.refrigerateOnOpen = g.refrigerateOnOpen; item.daysAfterOpen = g.daysAfterOpen;
+      }
+      state.items.push(item);
+      state.selectedId = item.id;
+
+      if (item.zone === 'pantry') state.pantryOpen = true;
+      else {
+        if (!state.fridgeOpen) puffCold();
+        state.fridgeOpen = true;
+        if (item.zone === 'veggie') state.drawerOpen = true;
+      }
+      autoPrioritize();
+      syncScene();
+      persist();
+      focusOnItem(item.id);
+
+      const total = state.items.filter((i) => norm(i.name) === norm(item.name)).length;
+      const verbo = destino ? `guardado en ${lugarDe(destino)}` : 'agregado';
+      const aviso = total > 1 ? `🛒 ${item.name} ${verbo} (×${total})` : `🛒 ${item.name} ${verbo}`;
+      showToast(found ? aviso : `${aviso} · duración genérica, sin fuente`);
+      return true;
+    }
+
+    $('insp-close').addEventListener('click', () => { state.selectedId = null; syncScene(); });
+
+    $('insp-open').addEventListener('click', () => {
+      const item = selectedItem();
+      if (!item || !item.canOpen || item.openedAt !== null) return;
+      item.openedAt = item.daysStored;
+      item.pinned = true;                       // lo abierto se consume primero
+      const moved = item.refrigerateOnOpen && item.zone !== 'fridge';
+      if (moved) { item.zone = 'fridge'; state.fridgeOpen = true; puffCold(); }
+      autoPrioritize();
+      syncScene();
+      persist();
+      const left = daysLeft(item);
+      if (moved) {
+        focusOnItem(item.id);
+        showToast(`❄️ ${item.name} abierto y movido a la nevera (${left}d restantes)`);
+      } else {
+        showToast(`🔓 ${item.name} abierto (${left}d restantes)`);
+      }
+    });
+
+    $('insp-front').addEventListener('click', () => {
+      const item = selectedItem();
+      if (!item || item.row === 'front') return;
+      item.pinned = true;
+      autoPrioritize();
+      syncScene();
+      persist();
+      showToast(`⬆️ 1 ${item.name} al frente`);
+    });
+
+    $('insp-consume').addEventListener('click', () => {
+      const item = selectedItem();
+      if (!item) return;
+      const expired = statusOf(item).level === 'expired';
+      state.items = state.items.filter((i) => i.id !== item.id);
+      // Selecciona la siguiente unidad del mismo producto según FIFO
+      const next = state.items.filter((i) => norm(i.name) === norm(item.name) && i.zone === item.zone).sort(fifoCompare)[0];
+      state.selectedId = next ? next.id : null;
+      autoPrioritize();                          // la siguiente unidad pasa al frente
+      syncScene();
+      persist();
+      showToast(expired ? `🗑️ ${item.name} desechado` : `✅ 1 ${item.name} consumido`);
+    });
+
+    $('btn-fifo').addEventListener('click', () => {
+      state.items.forEach((i) => { i.pinned = false; });
+      autoPrioritize();
+      syncScene();
+      persist();
+      showToast('🔄 Estantes rotados: lo más urgente al frente');
+    });
+
+    $('btn-day').addEventListener('click', () => {
+      advanceDays(1);
+      autoPrioritize();
+      syncScene();
+      persist();
+      showToast('⏩ Pasó 1 día');
+    });
+
+    $('btn-view').addEventListener('click', returnToOverview);
+
+    $('btn-reset').addEventListener('click', () => {
+      state.items = createInitialItems();
+      levelMemory.clear();
+      state.pantryOpen = state.fridgeOpen = state.drawerOpen = true;
+      autoPrioritize();
+      state.selectedId = mostUrgentId();
+      puffCold();
+      syncScene();
+      persist();
+      returnToOverview();
+      showToast('↺ Reiniciado');
+    });
+
+    $('add-form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const input = $('food-input');
+      if (input.value.trim()) {
+        addPurchasedFood(input.value);
+        input.value = '';
+        renderChips();
+        input.blur();                             // cierra el teclado en móvil
+      }
+    });
+
+    /* ---------- Toques sobre el 3D ---------- */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let activePointers = 0;
+    let down = null;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      down = { x: e.clientX, y: e.clientY, multi: activePointers > 0 };
+      activePointers++;
+    });
+    renderer.domElement.addEventListener('pointercancel', () => { activePointers = Math.max(0, activePointers - 1); });
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (activePointers === 0) return;
+      if (activePointers > 1 || (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6)) userTookControl();
+    });
+    renderer.domElement.addEventListener('wheel', userTookControl, { passive: true });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      activePointers = Math.max(0, activePointers - 1);
+      if (!down || down.multi || !e.isPrimary) return;       // ignora pellizcos (zoom con dos dedos)
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+
+      for (const hit of raycaster.intersectObjects(rootGroup.children, true)) {
+        const ud = hit.object.userData;
+        if (ud.entryKey) {
+          const entry = entries.get(ud.entryKey);
+          if (entry) selectFood(entry.repId);
+          return;
+        }
+        if (ud.interactiveDoor === 'drawer') {
+          state.drawerOpen = !state.drawerOpen;
+          if (state.drawerOpen) state.fridgeOpen = true;
+          syncScene();
+          showToast(state.drawerOpen ? '🥬 Cajón de verduras deslizado' : '🥬 Cajón de verduras cerrado');
+          return;
+        }
+        if (ud.interactiveDoor === 'pantry') {
+          state.pantryOpen = !state.pantryOpen;
+          syncScene();
+          showToast(state.pantryOpen ? '🪵 Alacena abierta' : '🪵 Alacena cerrada');
+          return;
+        }
+        if (ud.interactiveDoor === 'fridge') {
+          state.fridgeOpen = !state.fridgeOpen;
+          if (state.fridgeOpen) puffCold();
+          syncScene();
+          showToast(state.fridgeOpen ? '❄️ Nevera abierta' : '❄️ Nevera cerrada');
+          return;
+        }
+      }
+    });
+
+    /* =====================================================================
+       BUSCAR Y ARRASTRAR ALIMENTOS
+       Buscar por nombre, ver su icono y arrastrarlo a la nevera o a la alacena.
+       - El arrastre empieza en una ficha HTML (fuera del lienzo) y captura el puntero: OrbitControls
+         solo escucha eventos del lienzo, así que arrastrar un alimento nunca mueve la cámara.
+       - Alternativa sin arrastre: tocar la ficha (o Enter) y elegir el destino.
+       - No se añade ningún objeto a la escena 3D: el destino se averigua con el mismo raycast del clic.
+    ===================================================================== */
+    const chipsBox = $('quick-chips');
+    const ghost = $('drag-ghost');
+    const dnd = { pick: null, gesto: null, suprimirClic: false };
+    const NOMBRE_DESTINO = { nevera: 'Nevera', alacena: 'Alacena' };
+    const AYUDA_FICHA = 'Arrástralo a la nevera o a la alacena, o tócalo para elegir el destino';
+    const ARIA_FICHAS = 'Alimentos. Arrastra uno a la nevera o a la alacena, o tócalo para elegir el destino';
+
+    // Fichas visibles: accesos rápidos, o los alimentos que coinciden con lo escrito.
+    function fichasVisibles() {
+      const q = $('food-input').value.trim().replace(/\s+/g, ' ');
+      const deProto = (p) => ({ nombre: p.name, emoji: p.emoji, proto: p });
+      if (!q) return QUICK.map((n) => deProto(CATALOG.find((c) => c.name === n)));
+      const lista = buscarCoincidencias(q).map(deProto);
+      // Sin coincidencias: ficha genérica con el texto escrito (duración genérica, sin fuente)
+      if (!lista.length && q.length >= 2) lista.push({ nombre: titleCase(q).slice(0, 28), emoji: DEFAULT_PROTO.emoji, proto: null });
+      return lista;
+    }
+
+    function renderChips({ foco = null } = {}) {
+      dnd.pick = null;
+      chipsBox.setAttribute('aria-label', ARIA_FICHAS);
+      const lista = fichasVisibles();
+      // Misma estructura que una ficha normal (emoji + texto): así la fila mide lo mismo y el reencuadre de cámara no se dispara
+      if (!lista.length) {
+        const vacio = h('span', 'chip etq');
+        vacio.append(h('span', '', '🔎'), h('span', '', 'Sin coincidencias'));
+        chipsBox.replaceChildren(vacio);
+        return;
+      }
+      chipsBox.replaceChildren(...lista.map(crearFicha));
+      if (foco) {
+        const b = [...chipsBox.querySelectorAll('.chip')].find((x) => x.dataset.nombre === foco);
+        if (b) b.focus();
+      }
+    }
+
+    function crearFicha(f) {
+      const b = h('button', 'chip');
+      b.type = 'button';
+      b.dataset.nombre = f.nombre;
+      b.title = AYUDA_FICHA;
+      b.append(h('span', '', f.emoji), h('span', '', f.nombre.toLowerCase()));
+      b.addEventListener('pointerdown', (ev) => iniciarGesto(ev, f, b));
+      b.addEventListener('pointermove', moverGesto);
+      b.addEventListener('pointerup', terminarGesto);
+      b.addEventListener('pointercancel', abandonarGesto);
+      b.addEventListener('click', () => { if (!dnd.suprimirClic) elegirFicha(f); });
+      return b;
+    }
+
+    // ---------- Alternativa accesible: elegir producto y destino ----------
+    function elegirFicha(f) {
+      dnd.pick = f;
+      chipsBox.setAttribute('aria-label', `Elegir destino para ${f.nombre}`);
+      const etiqueta = h('span', 'chip etq', `${f.emoji} ${f.nombre.toLowerCase()} →`);
+      const botones = ['nevera', 'alacena'].map((d) => {
+        const z = zonaParaDestino(f.proto, d);
+        const b = h('button', 'chip dest' + (z.ok ? ' rec' : ''));
+        b.type = 'button';
+        b.dataset.destino = d;
+        b.append(h('span', '', d === 'nevera' ? '❄️' : '🪵'), h('span', '', NOMBRE_DESTINO[d]));
+        if (!z.ok) { b.setAttribute('aria-disabled', 'true'); b.title = z.motivo; }
+        b.addEventListener('click', () => guardarFicha(f, d));
+        return b;
+      });
+      const cancelar = h('button', 'chip cancelar', '✕');
+      cancelar.type = 'button';
+      cancelar.setAttribute('aria-label', 'Cancelar');
+      cancelar.addEventListener('click', () => renderChips({ foco: f.nombre }));
+      chipsBox.replaceChildren(etiqueta, ...botones, cancelar);
+      (botones.find((b) => b.classList.contains('rec')) || botones[0]).focus();
+    }
+    chipsBox.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && dnd.pick) { ev.preventDefault(); renderChips({ foco: dnd.pick.nombre }); }
+    });
+
+    // Guarda y limpia la búsqueda. Si el destino no corresponde, no guarda y deja elegir otro.
+    function guardarFicha(f, destino) {
+      const ok = addPurchasedFood(f.nombre, destino);
+      if (ok) { $('food-input').value = ''; renderChips({ foco: f.nombre }); }
+      return ok;
+    }
+
+    $('food-input').addEventListener('input', () => renderChips());
+
+    // ---------- Arrastre ----------
+    function iniciarGesto(ev, f, btn) {
+      if (dnd.gesto || (ev.pointerType === 'mouse' && ev.button !== 0) || !ev.isPrimary) return;
+      dnd.gesto = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, f, btn, activo: false, cancelado: false, destino: null };
+      try { btn.setPointerCapture(ev.pointerId); } catch (_) { /* el puntero ya no existe */ }
+    }
+
+    function moverGesto(ev) {
+      const g = dnd.gesto;
+      if (!g || ev.pointerId !== g.id || g.cancelado) return;
+      if (!g.activo) {
+        const dx = ev.clientX - g.x0, dy = ev.clientY - g.y0;
+        const touch = ev.pointerType === 'touch';
+        if (Math.hypot(dx, dy) < (touch ? 8 : 6)) return;
+        if (touch && Math.abs(dy) < Math.abs(dx)) return;    // horizontal: es el desplazamiento de la fila
+        g.activo = true;
+        document.body.classList.add('arrastrando');
+        ghost.hidden = false;
+        const sel = window.getSelection && window.getSelection();
+        if (sel) sel.removeAllRanges();
+      }
+      g.destino = destinoEn(ev.clientX, ev.clientY);
+      pintarGhost(g, ev.clientX, ev.clientY);
+    }
+
+    function pintarGhost(g, x, y) {
+      const f = g.f;
+      let texto = `${f.emoji} ${f.nombre.toLowerCase()}`, mal = false;
+      if (g.destino) {
+        const z = zonaParaDestino(f.proto, g.destino);
+        if (z.ok) texto += ` → ${NOMBRE_DESTINO[g.destino]}`;
+        else { texto = `✕ ${z.motivo}`; mal = true; }
+      }
+      ghost.textContent = texto;
+      ghost.classList.toggle('mal', mal);
+      const mitad = ghost.offsetWidth / 2 + 8;
+      const cx = clamp(x, mitad, window.innerWidth - mitad);
+      ghost.style.transform = `translate(${cx.toFixed(1)}px, ${(y - 18).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+
+    function ocultarArrastre() {
+      ghost.hidden = true;
+      document.body.classList.remove('arrastrando');
+    }
+
+    function terminarGesto(ev) {
+      const g = dnd.gesto;
+      if (!g || ev.pointerId !== g.id) return;
+      dnd.gesto = null;
+      if (g.activo || g.cancelado) {                        // el clic que sigue a un arrastre no debe seleccionar la ficha
+        dnd.suprimirClic = true;
+        setTimeout(() => { dnd.suprimirClic = false; }, 0);
+      }
+      if (!g.activo) return;
+      ocultarArrastre();
+      if (g.cancelado) return;
+      const destino = destinoEn(ev.clientX, ev.clientY);
+      if (!destino) { showToast('Suéltalo sobre la nevera o la alacena'); return; }
+      guardarFicha(g.f, destino);
+    }
+
+    function abandonarGesto(ev) {
+      const g = dnd.gesto;
+      if (!g || ev.pointerId !== g.id) return;
+      dnd.gesto = null;
+      if (g.activo) ocultarArrastre();
+    }
+
+    window.addEventListener('keydown', (ev) => {
+      const g = dnd.gesto;
+      if (ev.key === 'Escape' && g && g.activo && !g.cancelado) { g.cancelado = true; ocultarArrastre(); }
+    });
+
+    // Destino bajo el puntero: 'nevera', 'alacena' o null. Mismo raycast que el clic sobre el 3D.
+    function destinoEn(x, y) {
+      const el = document.elementFromPoint(x, y);
+      if (!el || !(el === renderer.domElement || el.closest('#labels-layer'))) return null;   // sobre un panel del HUD
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      for (const hit of raycaster.intersectObjects(rootGroup.children, true)) {
+        const ud = hit.object.userData;
+        if (ud.entryKey) {
+          const e = entries.get(ud.entryKey);
+          if (e) return e.zone === 'pantry' ? 'alacena' : 'nevera';
+        }
+        if (ud.interactiveDoor === 'pantry') return 'alacena';
+        if (ud.interactiveDoor === 'fridge' || ud.interactiveDoor === 'drawer') return 'nevera';
+      }
+      return null;
+    }
+
+    renderChips();
+
+    /* =====================================================================
+       REGLAS DE CONSERVACIÓN (AWS, opcionales)
+       Se piden al arrancar, sin bloquear la cocina. Si algo falla, la app sigue con su catálogo local.
+       js/reglas.js (red) nunca recibe el inventario; js/inventario.js actualiza los ítems en memoria.
+    ===================================================================== */
+    const REGLAS_KEY = 'mefood-reglas-aplicadas-v1';    // clave APARTE: fridgi-pancho-v2 no cambia de formato
+    const reglasEstado = { modo: 'local', aplicadas: new Map() };
+
+    function mostrarModoReglas(modo) {
+      reglasEstado.modo = modo;
+      const el = $('rules-status');
+      el.textContent = modo === 'aws' ? 'Reglas: AWS' : 'Modo local';
+      el.className = 'rules' + (modo === 'aws' ? ' aws' : '');
+      el.title = modo === 'aws' ? 'Duraciones con fuente verificada, cargadas de AWS' : 'Duraciones del catálogo local, sin fuente verificada';
+    }
+
+    async function iniciarReglas() {
+      mostrarModoReglas('local');
+      try {
+        const cfg = window.MEFOOD_CONFIG || {};
+        const base = window.MeFoodReglas.instantaneaCatalogo(CATALOG);        // valores locales, antes de aplicar nada
+        const r = await window.MeFoodReglas.cargarReglas({ apiUrl: cfg.API_URL, timeoutMs: cfg.TIMEOUT_MS });
+        if (r.modo !== 'aws') return;
+        // Reglas por producto Y condición, ya filtradas por contexto regional (una regla de USDA no entra a Huevos).
+        const indice = window.MeFoodReglas.indexarReglas(r.reglas, CATALOG);
+        if (!indice.size) return;                                              // nada válido que aplicar: «Modo local»
+        window.MeFoodReglas.aplicarReglas(r.reglas, CATALOG, { porCondicion: true });   // valores para alimentos NUEVOS en su lugar natural
+        let previas = new Map();
+        try { previas = window.MeFoodInventario.leerAplicadas(localStorage.getItem(REGLAS_KEY)); } catch (_) {}
+        // Ítems existentes: solo si coinciden producto canónico Y condición de almacenamiento actual. Zona, fechas y cantidades no cambian.
+        const res = window.MeFoodInventario.actualizarItems(state.items, indice, base, previas, norm, { porCondicion: true });
+        try { localStorage.setItem(REGLAS_KEY, JSON.stringify({ v: 1, aplicadas: window.MeFoodInventario.resumenAplicadas(indice) })); } catch (_) {}
+        reglasEstado.aplicadas = indice;
+        if (res.cambiados) { autoPrioritize(); persist(); }
+        mostrarModoReglas('aws');
+        syncScene();
+        if (res.cambiados) showToast(`🔎 Actualicé ${res.cambiados} ${plural(res.cambiados, 'alimento', 'alimentos')} con reglas verificadas`);
+      } catch (_) {
+        mostrarModoReglas('local');                                            // cualquier fallo: la app sigue con el catálogo local
+      }
+    }
+
+    /* =====================================================================
+       BUCLE DE RENDER BAJO DEMANDA
+       Sólo dibuja mientras algo se mueve (puertas, ítems, cámara, interacción).
+    ===================================================================== */
+    const fl = { moving: false, scene: false };
+    let rafId = null;
+    let lastT = 0;
+    const v3 = new THREE.Vector3();
+
+    function invalidate() {
+      if (rafId === null) rafId = requestAnimationFrame(frame);
+    }
+
+    function ease(obj, key, target, k) {
+      const cur = obj[key];
+      const d = target - cur;
+      if (Math.abs(d) < 0.0015) {
+        if (cur !== target) { obj[key] = target; fl.moving = fl.scene = true; }
+        return;
+      }
+      obj[key] = cur + d * k;
+      fl.moving = fl.scene = true;
+    }
+
+    function updateLabels(w, hgt) {
+      const list = [];
+      for (const e of entries.values()) {
+        if (!e.visible) continue;
+        e.group.getWorldPosition(v3);
+        v3.y += e.row === 'back' ? 0.40 : 0.30;
+        v3.project(camera);
+        list.push({ e, x: (v3.x * 0.5 + 0.5) * w, y: (-v3.y * 0.5 + 0.5) * hgt });
+      }
+      // Anti-solape: las etiquetas que chocan se apilan hacia arriba
+      list.sort((a, b) => b.y - a.y);
+      const placed = [];
+      for (const it of list) {
+        for (let guard = 0, moved = true; moved && guard < 8; guard++) {
+          moved = false;
+          for (const p of placed) {
+            if (Math.abs(it.x - p.x) < (it.e.w + p.e.w) / 2 + 2 && Math.abs(it.y - p.y) < LABEL_H) {
+              it.y = p.y - LABEL_H;
+              moved = true;
+            }
+          }
+        }
+        placed.push(it);
+        it.e.el.style.transform = `translate3d(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px,0)`;
+      }
+    }
+
+    function frame(now) {
+      rafId = null;
+      const dt = clamp((now - lastT) / 1000, 0.001, 0.05);
+      lastT = now;
+      const k = (base) => 1 - Math.pow(1 - base, dt * 60);       // independiente de los FPS
+      fl.moving = false; fl.scene = false;
+
+      // Puertas y cajón
+      ease(pantryLeftPivot.rotation, 'y', state.pantryOpen ? -Math.PI * 0.56 : 0, k(0.12));
+      ease(pantryRightPivot.rotation, 'y', state.pantryOpen ? Math.PI * 0.56 : 0, k(0.12));
+      ease(fridgeDoorPivot.rotation, 'y', state.fridgeOpen ? Math.PI * 0.54 : 0, k(0.11));
+      ease(veggieDrawerGroup.position, 'z', drawerEffectiveOpen() ? DRAWER_OUT : 0, k(0.12));
+
+      // Aire frío (sólo unos segundos tras abrir)
+      coldAir.visible = state.fridgeOpen;
+      if (state.fridgeOpen && now < state.coldUntil) {
+        const pa = coldGeo.attributes.position;
+        for (let i = 0; i < COLD_N; i++) {
+          let y = pa.getY(i) - dt * 0.5;
+          const x = pa.getX(i) + Math.sin(now * 0.0015 + i) * 0.002;
+          if (y < -0.9) y = 1.05;
+          pa.setXY(i, x, y);
+        }
+        pa.needsUpdate = true;
+        fl.moving = fl.scene = true;
+      }
+
+      // Alimentos
+      const drawerZ = veggieDrawerGroup.position.z;
+      const kItem = k(0.12);
+      for (const e of entries.values()) {
+        if (e.local.distanceToSquared(e.target) > 1e-6) { e.local.lerp(e.target, kItem); fl.moving = fl.scene = true; }
+        else e.local.copy(e.target);
+        // Los ítems del cajón viajan con él al deslizarse
+        e.group.position.set(e.local.x, e.local.y, e.local.z + (e.zone === 'veggie' ? drawerZ : 0));
+
+        let s = 1;
+        if (e.anim) {
+          const p = (now - e.anim.t0) / 450;
+          if (p >= 1) e.anim = null;
+          else {
+            s = e.anim.type === 'pop' ? 0.3 + 0.7 * easeOutBack(p) : 1 + 0.2 * Math.sin(Math.PI * p);
+            fl.moving = fl.scene = true;
+          }
+        }
+        e.body.scale.setScalar(s);
+      }
+
+      // Cámara
+      if (state.camAnim) {
+        const kc = k(0.08);
+        camera.position.lerp(state.camTarget, kc);
+        controls.target.lerp(state.camLook, kc);
+        fl.moving = true;
+        if (camera.position.distanceTo(state.camTarget) < 0.03 && controls.target.distanceTo(state.camLook) < 0.03) state.camAnim = false;
+      }
+      const dvx = state.viewXTarget - state.viewX, dvy = state.viewYTarget - state.viewY;
+      if (Math.abs(dvx) > 0.3 || Math.abs(dvy) > 0.3) {
+        const kv = k(0.12);
+        state.viewX += dvx * kv;
+        state.viewY += dvy * kv;
+        fl.moving = true;
+      } else if (dvx !== 0 || dvy !== 0) {
+        state.viewX = state.viewXTarget;
+        state.viewY = state.viewYTarget;
+        fl.moving = true;
+      }
+      const { w, h: hgt } = viewport();
+      if (!camera.view || camera.view.offsetX !== state.viewX || camera.view.offsetY !== state.viewY) {
+        camera.setViewOffset(w, hgt, state.viewX, state.viewY, w, hgt);
+      }
+      if (controls.update()) fl.moving = true;
+
+      if (fl.scene || state.shadowDirty) { renderer.shadowMap.needsUpdate = true; state.shadowDirty = false; }
+      renderer.render(scene, camera);
+      updateLabels(w, hgt);
+
+      if (fl.moving) invalidate();
+    }
+
+    /* =====================================================================
+       REDIMENSIONADO
+    ===================================================================== */
+    let lastSize = viewport();
+    function onResize() {
+      const v = viewport();
+      lastSize = v;
+      renderer.setSize(v.w, v.h);
+      camera.aspect = v.w / v.h;
+      state.userMoved = false;                    // cambio de orientación/tamaño: reencuadra
+      applyFit(false, true);
+    }
+    window.addEventListener('resize', () => {
+      const v = viewport();
+      // Teclado virtual abierto: sólo cambia el alto, no tiene sentido reencuadrar
+      if (document.activeElement === $('food-input') && v.w === lastSize.w) return;
+      if (v.w === lastSize.w && v.h === lastSize.h) return;
+      onResize();
+    });
+    // Al cerrar el teclado, reencuadra sólo si el tamaño cambió de verdad
+    $('food-input').addEventListener('blur', () => {
+      const v = viewport();
+      if (v.w !== lastSize.w || v.h !== lastSize.h) onResize();
+    });
+    sideMq.addEventListener('change', () => { state.userMoved = false; applyFit(false, true); });
+
+    let roPending = false;
+    const ro = new ResizeObserver(() => {
+      if (roPending) return;
+      roPending = true;
+      requestAnimationFrame(() => { roPending = false; applyFit(true, false, true); });
+    });
+    ro.observe(els.top);
+    ro.observe(els.bottom);
+
+    /* =====================================================================
+       ARRANQUE
+    ===================================================================== */
+    (function boot() {
+      const saved = loadSaved();
+      let elapsed = 0;
+      if (saved && saved.items.length) {
+        state.items = saved.items;
+        // Los días pasan solos entre visitas
+        elapsed = clamp(dayStamp() - saved.stamp, 0, 365);
+        if (elapsed > 0) advanceDays(elapsed);
+      } else {
+        state.items = createInitialItems();
+      }
+      autoPrioritize();
+      state.selectedId = mostUrgentId();
+      puffCold();
+      applyFit(false, true);
+      syncScene();
+      persist();
+      if (elapsed > 0) setTimeout(() => showToast(`📅 Pasaron ${elapsed} ${plural(elapsed, 'día', 'días')} desde tu última visita`), 700);
+      iniciarReglas();                              // en segundo plano: la cocina no espera a la red
+    })();
+  </script>
+</body>
+</html>

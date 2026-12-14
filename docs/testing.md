@@ -1,0 +1,91 @@
+# Pruebas
+
+## Ejecutar en local
+
+Requisitos: Node 20+, Python 3.10+, Google Chrome instalado y conexión a Internet (la escena carga Three.js desde jsDelivr).
+
+```bash
+npm install                       # solo @playwright/test (devDependency). No descarga navegadores.
+npm run test:unit                 # Node: catálogo, reconocimiento de productos, carga de reglas
+python3 -m pytest tests/py -q     # Python: Lambda, validador y cargador (sin AWS, sin boto3)
+npm run test:e2e                  # Playwright en Chrome (arranca solo un servidor en 127.0.0.1:4173)
+npm test                          # unitarias de Node + E2E
+```
+
+Un solo archivo: `npx playwright test tests/e2e/dnd.spec.js`.
+
+**Aislamiento de AWS.** `config.js` del repositorio contiene la Function URL real, y `python3 -m http.server` la serviría tal cual: abrir la app así **sí llama a AWS**. Por eso las pruebas E2E no usan ese servidor sino `tests/servidor-estatico.js`, que sirve su propio `/config.js` con `API_URL` vacía, y Chrome arranca con una regla que impide resolver cualquier host `*.on.aws` real. Las pruebas que simulan la API interceptan `/config.js` y una URL ficticia con `page.route`. `reuseExistingServer` está en `false`: si el puerto 4173 lo ocupa otro servidor, las pruebas fallan en vez de reutilizarlo. No lances las pruebas con otro servidor. Con interfaz: `npx playwright test --headed`.
+
+Notas:
+- Las pruebas E2E usan WebGL por software (SwiftShader). Son lentas (~4 min la suite) y corren con un solo *worker*.
+- Escriben capturas en `docs/evidencia/antes` (desde la copia del HTML original) y `docs/evidencia/despues`.
+- `tests/fixtures/index.original.html` es el HTML original, de solo lectura. No lo edites: varias pruebas lo comparan con la versión actual.
+
+## Resultado de las ejecuciones (2026-12-14, tras reglas por condición y contexto regional)
+
+Lo que se ejecutó, por separado.
+
+| Suite | Resultado | Nota |
+| --- | --- | --- |
+| `npm run test:unit` (Node) | **66 de 66** | Incluye asociación producto-condición, contexto regional (USDA nunca llega a Huevos) y catálogo |
+| `python3 -m pytest tests/py` | **81 de 81** | Contrato con procedencia, conversión recalculada, datos publicados = lista aprobada, Lambda, y el cargador (clave de la tabla, región `us-east-2`) |
+| `npm run test:e2e` | **87 de 87, en una sola ejecución completa (9,4 min)** | Incluye QA-20 (10 pruebas de disposición del indicador) y 4 pruebas de aislamiento de AWS. El servidor de pruebas sirve su propio `config.js` con `API_URL` vacía; Chrome no resuelve ningún `*.on.aws` real |
+| Medida de la escala 3D en **escritorio** (1280×800) | **No medida** | Pendiente (T-33) |
+
+Cambios en pruebas existentes, todos por decisiones aprobadas (ninguna prueba se eliminó):
+- `catalogo.test.js`: la comparación con el HTML original ahora admite **un único cambio aprobado**: la zona de Cebolla y Papa pasa a despensa. Se comprueba que son exactamente esos dos productos y que solo cambia `zone`. La prueba «se rechaza en el contrario» excluye los productos con destino alterno, que tienen su propia prueba.
+- `test_backend_y_scripts.py`: el fixture `regla()` incluye ahora los campos de procedencia del contrato nuevo.
+- `reglas.spec.js`: la regla de prueba de Aguacate declara la condición `refrigerado` (el aguacate del inventario está en el cajón frío) y el resumen de reglas aplicadas usa la clave `producto|condicion`.
+- `identidad.spec.js`: sin cambios en esta fase.
+- `tests/fixtures/index.original.html` no se tocó.
+
+Nota sobre FIFO: cambiar la duración de unos alimentos puede **reordenar el frente y el fondo** de un estante. Es el comportamiento de FIFO, no un cambio de ubicación (la zona no cambia).
+
+## Matriz QA
+
+PASS = ejecutada con evidencia. Solo se indica PASS lo que se ejecutó.
+
+| ID | Prueba | Estado | Evidencia y alcance |
+| --- | --- | --- | --- |
+| QA-01 | Carga de la cocina 3D | **PASS** | `base.spec.js`: escena visible, sin errores JS, lienzo con contraste frente a un control negativo, abre desde `file://`. Capturas en `docs/evidencia/`. Solo con WebGL por software. |
+| QA-02 | Catálogo de alimentos | **PASS** | Unitarias (23 productos con valores idénticos al original) y `dnd.spec.js` (fichas con icono, búsqueda). |
+| QA-03 | Arrastrar y soltar alimentos | **PASS (emulado)** | `dnd.spec.js`: ratón, táctil emulado por CDP, teclado, destino incorrecto, cancelar con Escape. **No probado en un teléfono real.** |
+| QA-04 | Abrir y cerrar nevera | **BLOCKED** | Sin prueba propia todavía. El código no cambió respecto al original. Pendiente de una prueba de clic sobre el 3D. |
+| QA-05 | Clasificación FIFO | **PASS (parcial)** | Cubierto el frente/fondo tras añadir una segunda unidad. `+1 Día` y «Rotar FIFO» sin prueba propia. |
+| QA-06 | Inspector | **PASS (parcial)** | Usado en identidad (consumir y desechar). Abrir y «Al frente» solo en la prueba de compatibilidad (abrir). |
+| QA-07 | Fuente y URL visibles | **PASS (reglas simuladas)** | Con reglas de prueba: fuente, URL (`https`, `rel=noopener`) y «Sin fuente verificada» para el resto, incluida «Papaya». No hay reglas reales verificadas. |
+| QA-08 | Reglas desde AWS | **BLOCKED** | Sin recursos AWS. El flujo completo está probado contra una API simulada. |
+| QA-09 | Modo local si AWS falla | **PASS** | `reglas.spec.js`: HTTP 500 y 403, JSON roto, tipo incorrecto, formato inesperado, lista vacía, reglas inválidas, productos inexistentes y red caída. Inventario idéntico. |
+| QA-10 | Timeout de 3,5 s | **PASS** | Respuesta a los 6 s: «Modo local» a los 4,6 s y la tardía se ignora. No medido con red real. |
+| QA-11 | Persistencia en `localStorage` | **PASS** | `dnd.spec.js` (recarga conserva lo guardado) y `identidad.spec.js` (formato). |
+| QA-12 | Inventarios anteriores | **PASS** | `compatibilidad.spec.js`: un inventario de 20 ítems creado por el HTML original se abre idéntico en el nuevo (mismos ids, campos y valores, sin campos nuevos). |
+| QA-13 | Responsive | **PASS (parcial)** | Alturas de HUD idénticas al original en 360, 390, 430, 844×390 y 1280. Revisión visual de capturas a 360 y 1280. **Falta revisión en dispositivos reales.** |
+| QA-14 | Sin datos personales a AWS | **PASS (API simulada)** | Con la API interceptada: una sola petición `GET`, sin cuerpo, sin parámetros, sin `cookie`, `authorization` ni `referer`, aunque se añadan, consuman y avancen alimentos. Contra la Function URL real queda **BLOCKED**. |
+| QA-15 | Red limitada | **BLOCKED** | Sin prueba de estrangulación de red. |
+| QA-16 | Sin cuenta | **PASS** | Sin cookies, sin formularios de acceso, almacenamiento solo con `fridgi-pancho-v2`. |
+| QA-17 | Identidad MeFood | **PASS** | `identidad.spec.js`: sin «Fridgi» ni «Pancho», un único personaje, boca y avisos idénticos al original en los tres estados, alturas del HUD iguales. Capturas antes y después. |
+| QA-18 | Coincidencia estricta | **PASS** | Unitarias, incluida una prueba con 20 000 mutaciones aleatorias con semilla fija y una comprobación de que reintroducir el error original hace fallar 4 pruebas. |
+| QA-19 | Reglas sobre inventario existente (D-03) | **PASS** | Unitarias y `reglas.spec.js`: solo cambian los 4 campos derivados; ids, fechas, apertura, zona y cantidad intactos; valores personalizados conservados; sin coincidencia aproximada; idempotente; fuente y URL no se guardan. |
+| QA-20 | Disposición del indicador (D-02) | **PASS** | `reglas.spec.js`: a 360, 390, 430, 844×390 y 1280 px, con «Modo local» y con «Reglas: AWS», el indicador queda bajo el eslogan, sin solapar la pastilla (incluida «12 por consumir»), sin cortarse ni desbordar. Capturas en `docs/evidencia/despues/indicador-*.png` |
+| QA-21 | Asociación producto + condición | **PASS** | Unitarias y `condicion.spec.js`: la cebolla del cajón recibe la regla refrigerada (60 d) y la de despensa la ambiente (30 d); sin regla de esa condición se conserva el valor local; la zona no cambia |
+| QA-22 | Contexto regional (Huevos) | **PASS** | Unitarias, Python y navegador: una regla `US`, sin jurisdicción, de otro país o de otra variante no se aplica a Huevos guardados ni nuevos; solo una regla `CO` con la variante exacta lo haría. El validador y el cargador la rechazan |
+| QA-23 | Datos publicados = lista aprobada | **PASS** | `data/reglas.json` coincide exactamente con las 14 reglas aprobadas, sin Huevos ni los 10 pendientes. Las duraciones se recalculan desde el rango original. El script regenera el archivo idéntico |
+
+## Lista manual de comprobación (Three.js y responsive)
+
+No sustituye a las pruebas automáticas: complementa lo que un script no juzga bien. Abre `docs/evidencia/antes` y `docs/evidencia/despues` y compara.
+
+- [ ] La cocina 3D tiene el mismo aspecto: puertas, estantes, luces y sombras, nevera con puerta abierta.
+- [ ] La cara naranja de MeFood se ve nítida y centrada. Cambia a triste con algo vencido.
+- [ ] Orientación vertical y horizontal en un teléfono real: la cocina cabe y los paneles no la tapan.
+- [ ] Girar la cámara con el dedo sobre la cocina sigue funcionando.
+- [ ] Arrastrar una ficha desde la fila no mueve la cámara. Un gesto horizontal sobre la fila la desplaza.
+- [ ] La etiqueta «Tu cocina con memoria» no se corta a 360 px.
+- [ ] Con VoiceOver o TalkBack: el nombre «MeFood», las fichas y los destinos se anuncian.
+- [ ] Rendimiento: sin tirones al abrir puertas ni al arrastrar.
+
+## Límites de estas pruebas
+
+- Chrome headless con WebGL por software: no valida rendimiento ni aspecto en GPU real, ni Safari, Firefox ni móviles reales.
+- El toque se emula con eventos de Chrome. No incluye el comportamiento del teclado virtual ni el desplazamiento inercial reales.
+- La Lambda se prueba con un DynamoDB simulado a mano, con Python 3.12. No se probó con Python 3.14 ni con AWS.
