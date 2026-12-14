@@ -4,7 +4,7 @@
   "private": true,
   "description": "MeFood. Tu cocina con memoria. Sitio estático: solo las herramientas de prueba son dependencias (de desarrollo).",
   "scripts": {
-    "build": "mkdir -p dist && cp -r index.html config.js js dist/",
+    "build": "mkdir -p dist && cp -r index.html config.js js dist/ && if [ -f negocio.html ]; then cp negocio.html dist/; fi",
     "serve": "python3 -m http.server 4173 --bind 127.0.0.1",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:e2e": "playwright test",
