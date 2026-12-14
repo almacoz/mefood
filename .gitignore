@@ -13,3 +13,4 @@ foodkeeper*.xls*
 foodkeeper.json
 carga_cloudshell.txt
 _to_delete/
+dist/

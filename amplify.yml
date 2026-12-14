@@ -1,15 +1,12 @@
 version: 1
-# Sitio estático sin build. Solo se publican los archivos que usa la app en el navegador.
-# NO se publican backend/, scripts/, tests/, docs/, data/ ni .kiro/ (siguen visibles en GitHub, no en el sitio).
-# Estado: escrito, NO probado en Amplify (hipótesis H-06). Se confirma en el primer despliegue.
+# Sitio estático. El build solo copia a dist/ los archivos que usa la app en el navegador.
+# NO se publican backend/, scripts/, tests/, docs/, data/ ni .kiro/ (siguen visibles en GitHub).
 frontend:
   phases:
     build:
       commands:
-        - echo "MeFood es un sitio estático. No hay paso de build."
+        - npm run build
   artifacts:
-    baseDirectory: /
+    baseDirectory: dist
     files:
-      - index.html
-      - config.js
-      - js/**/*
+      - '**/*'
