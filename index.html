@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#e6ecf4" />
   <title>MeFood · Tu cocina con memoria</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="img/favicon.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="img/icon.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="img/icon.png" />
 
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
@@ -44,13 +47,25 @@
     }
 
     /* Barra superior */
+    .marca-bar{display:flex;align-items:center;gap:8px;padding:8px 10px}
+    .marca-bar img{flex:none;height:38px;width:auto}
+    .marca-bar .marca{display:flex;flex-direction:column;min-width:0;flex:1}
+    .marca-bar .title{font-size:17px;font-weight:800;line-height:1.1;color:#2d6a41}
+    .marca-bar .tag{align-self:flex-start;padding:0;background:none;color:#64748b;font-size:10px;font-weight:600;white-space:nowrap}
+    .marca-bar nav{display:flex;flex:none;gap:2px;padding:3px;border-radius:999px;background:#f1f5f9;font-size:12px;font-weight:650;white-space:nowrap}
+    .marca-bar nav a,.marca-bar nav span{padding:6px 10px;border-radius:999px;color:#475569;text-decoration:none}
+    .marca-bar nav span{background:#2d6a41;color:#fff}
+    #mascot-message b{display:block;font-size:14px;line-height:1.25;color:#0f172a}
+    .mascot-face{font-size:36px !important}
+    .bar-main .pill{float:right;margin-left:6px}
     .bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
     .mascot {
       position: relative; flex: none; width: 46px; height: 40px; border-radius: 12px;
-      background: linear-gradient(135deg, #e0f2fe, #fffbeb); border: 1px solid #fff;
+      background: linear-gradient(145deg, #dcfce7, #fef3c7); border: 1px solid #fff;
       display: grid; place-items: center;
     }
-    .mascot svg { width: 40px; height: 36px; }
+    .mascot-face { font-size: 26px; line-height:1; filter:drop-shadow(0 2px 1px rgba(15,23,42,.12)); transition:transform .2s ease; }
+    .mascot:hover .mascot-face { transform:rotate(-8deg) scale(1.08); }
     .dot { position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #10b981; }
     .dot.bad { background: #f43f5e; } .dot.warn { background: #f59e0b; }
     .bar-main { min-width: 0; flex: 1; }
@@ -67,12 +82,14 @@
     .pill.ok { background: #d1fae5; color: #047857; } .pill.warn { background: #fef3c7; color: #b45309; } .pill.bad { background: #ffe4e6; color: #be123c; }
     #mascot-message {
       margin: 2px 0 0; font-size: 11px; line-height: 1.3; color: #334155;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
+    #mascot-message > span{display:block}
+    @media (max-width:420px){ #btn-plan .largo{display:none} #food-input{min-width:0} }
 
     /* Inspector */
     .inspector { padding: 10px 12px; min-height: 124px;   /* = altura con detalle: seleccionar un alimento no cambia el alto del panel ni mueve la cámara */
       display: flex; flex-direction: column; justify-content: center; border-color: rgba(186, 230, 253, 0.95); }
+    .inspector:has(#insp-detail[hidden]) { background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; display: flex; flex-direction: column; justify-content: flex-end; }
     .insp-hint { text-align: center; font-size: 12px; color: #64748b; font-weight: 500; }
     .insp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .insp-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -124,7 +141,7 @@
     }
     #drag-ghost.mal { background: #fff1f2; color: #9f1239; border-color: #fda4af; }
     body.arrastrando, body.arrastrando * { cursor: grabbing !important; }
-    .add-form { display: flex; gap: 6px; }
+    .add-form { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 6px; }
     /* 16px evita el zoom automático de iOS al enfocar el input */
     .add-form input {
       flex: 1; min-width: 0; font-size: 16px; padding: 6px 12px; border-radius: 12px;
@@ -133,6 +150,11 @@
     }
     .add-form input:focus { box-shadow: 0 0 0 2px #38bdf8; }
     .add-form button { flex: none; padding: 0 14px; border-radius: 12px; background: #0284c7; color: #fff; font-size: 13px; font-weight: 600; }
+    .add-form #btn-expiry { padding:0 10px; background:#f0f9ff; border:1px solid #bae6fd; color:#075985; font-size:17px; }
+    .add-form #btn-expiry[aria-pressed="true"] { background:#e0f2fe; }
+    .expiry-row { grid-column:1/-1; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; padding:7px 9px; border:1px solid #bae6fd; border-radius:12px; background:rgba(240,249,255,.9); }
+    .expiry-row label { color:#334155; font-size:11px; font-weight:650; }
+    .expiry-row input { width:100%; min-width:0; padding:5px 8px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; color:#1e293b; font-size:16px; user-select:text; -webkit-user-select:text; }
     .add-form button:active { transform: scale(.95); }
     .row { display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(226, 232, 240, .7); }
     .row .btn { padding: 8px 10px; }
@@ -198,10 +220,16 @@
 
     <div id="hud">
       <!-- BARRA SUPERIOR -->
-      <div id="top-bar" class="hud-col">
+      <div id="top-bar" class="hud-col" style="position:relative">
+        <div class="glass marca-bar">
+          <img src="img/marca.png" alt="" />
+          <div class="marca"><span class="title">MeFood</span><span class="tag">Tu cocina con memoria</span></div>
+          <nav aria-label="Modo"><span aria-current="page">🏠 Casa</span><a href="negocio.html">🏪 Negocio</a></nav>
+        </div>
         <div class="glass bar">
-          <div class="mascot">
-            <svg viewBox="2 16 32 36" role="img" aria-label="MeFood, la mascota de tu cocina">
+          <div class="mascot" aria-label="MeFood">
+            <span id="mascot-face" class="mascot-face" role="img" aria-label="MeFood está contento">😄</span>
+            <svg hidden viewBox="2 16 32 36" aria-hidden="true">
               <rect x="6" y="20" width="24" height="28" rx="7" fill="#f59e0b" />
               <rect x="9" y="24" width="18" height="21" rx="5" fill="#fef3c7" />
               <circle cx="15" cy="34" r="1.6" fill="#1e293b" />
@@ -211,16 +239,7 @@
             <span id="mascot-dot" class="dot"></span>
           </div>
           <div class="bar-main">
-            <div class="bar-row">
-              <div class="bar-title">
-                <span class="title">MeFood</span>
-                <span class="bar-sub">
-                  <span class="tag">Tu cocina con memoria</span>
-                  <span id="rules-status" class="rules" role="status">Modo local</span>
-                </span>
-              </div>
-              <span id="mascot-pill" class="pill ok">Al día</span>
-            </div>
+            <span id="mascot-pill" class="pill ok">Al día</span>
             <p id="mascot-message" aria-live="polite"></p>
           </div>
         </div>
@@ -251,6 +270,7 @@
               <button id="insp-open" type="button" class="btn">🔓 Abrir</button>
               <button id="insp-front" type="button" class="btn sky">⬆️ Al frente</button>
               <button id="insp-consume" type="button" class="btn green">✅ Consumir</button>
+              <button id="insp-remove" type="button" class="btn">✕ Quitar</button>
             </div>
           </div>
         </section>
@@ -258,19 +278,25 @@
         <section class="glass panel">
           <div id="quick-chips" class="chips" role="group" aria-label="Alimentos. Arrastra uno a la nevera o a la alacena, o tócalo para elegir el destino"></div>
           <form id="add-form" class="add-form" autocomplete="off">
-            <input id="food-input" type="text" maxlength="28" placeholder="Buscar o agregar (ej. Pera, Queso)…" aria-label="Buscar un alimento o agregar una compra" enterkeyhint="done" />
+            <input id="food-input" type="text" maxlength="28" placeholder="Agregar (ej. Pera)…" aria-label="Buscar un alimento o agregar una compra" enterkeyhint="done" />
+            <button id="btn-expiry" type="button" aria-label="Añadir fecha de vencimiento" aria-controls="expiry-row" aria-expanded="false" aria-pressed="false" title="Fecha de vencimiento">📅</button>
             <button type="submit">+ Guardar</button>
+            <button id="btn-plan" type="button" style="background:#059669;padding:0 8px;font-size:12px" title="¿Qué como hoy?" aria-label="¿Qué como hoy?">✨<span class="largo"> ¿Qué como?</span></button>
+            <div id="expiry-row" class="expiry-row" hidden>
+              <label for="expiry-input">Vence el (opcional)</label>
+              <input id="expiry-input" type="date" aria-label="Fecha de vencimiento del alimento" />
+            </div>
           </form>
-          <div class="row">
-            <button id="btn-fifo" type="button" class="btn amber grow">🔄 Rotar FIFO</button>
-            <button id="btn-day" type="button" class="btn">⏩ +1 Día</button>
-            <button id="btn-view" type="button" class="btn" aria-label="Recentrar vista">🎯</button>
-            <button id="btn-reset" type="button" class="btn">↺</button>
-          </div>
-          <div class="row">
-            <button id="btn-plan" type="button" class="btn green grow">✨ ¿Qué como hoy?</button>
-            <a class="btn" href="negocio.html" style="text-decoration:none">🏪 Negocio</a>
-          </div>
+          <details id="demo-panel" style="font-size:11px;color:#64748b">
+            <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;list-style:none"><span id="rules-status" class="rules" role="status">Modo local</span><span>▸ Demo</span></summary>
+            <div class="row" style="flex-wrap:wrap;margin-top:6px">
+              <button id="btn-demo" type="button" class="btn green grow">▶ Ver cómo vence</button>
+              <button id="btn-reset" type="button" class="btn">↺ Reiniciar</button>
+              <button id="btn-view" type="button" class="btn">🎯 Centrar</button>
+              <button id="btn-day" type="button" class="btn">⏩ +1 Día</button>
+              <button id="btn-fifo" type="button" class="btn">Ordenar por vencimiento</button>
+            </div>
+          </details>
           <div id="plan-casa" hidden aria-live="polite" style="margin-top:8px;font-size:13px;line-height:1.45;max-height:22vh;overflow:auto">
             <button id="plan-cerrar" type="button" class="x-btn" aria-label="Cerrar plan" style="float:right">✕</button>
             <p id="plan-texto" style="margin:0"></p>
@@ -342,7 +368,13 @@
     // plural o singular). Nunca por coincidencia parcial: «Papaya» no es «Papa».
     const { CATALOG, QUICK, DEFAULT_PROTO, norm, findProduct, buscarCoincidencias, zonaParaDestino } = window.MeFoodCatalogo;
 
+    // Solo dibujo para nombres fuera del catálogo: no cambia zona ni duración.
+    const EMOJI_EXTRA = { pollo: '🍗', carne: '🥩', pescado: '🐟', arroz: '🍚', pasta: '🍝', uva: '🍇', uvas: '🍇', sandia: '🍉', pina: '🍍',
+      mango: '🥭', durazno: '🍑', kiwi: '🥝', maiz: '🌽', pimenton: '🫑', ajo: '🧄', jamon: '🍖', jugo: '🧃', cafe: '☕', chocolate: '🍫',
+      galletas: '🍪', helado: '🍨', mantequilla: '🧈', pizza: '🍕', frijoles: '🫘', champinones: '🍄', miel: '🍯', agua: '💧', coco: '🥥', melon: '🍈' };
+
     function makeItem(name, proto, extra = {}) {
+      if (!proto.name && EMOJI_EXTRA[norm(name)]) proto = { ...proto, emoji: EMOJI_EXTRA[norm(name)] };
       return {
         id: uid(), name, emoji: proto.emoji, zone: proto.zone, type: proto.type,
         shelfLife: proto.shelfLife, canOpen: proto.canOpen, refrigerateOnOpen: proto.refrigerateOnOpen,
@@ -366,9 +398,30 @@
       return out;
     }
 
-    /* Días restantes reales (considera vida útil cerrada y tras abrir) */
+    function calendarDay(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+      if (!match) return null;
+      const [, y, m, d] = match.map(Number);
+      const date = new Date(y, m - 1, d);
+      if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+      return { year:y, month:m, day:d, ordinal:Date.UTC(y, m - 1, d) / 86400000, date };
+    }
+    function daysUntilDate(value) {
+      const target = calendarDay(value);
+      if (!target) return null;
+      const now = new Date();
+      const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
+      return target.ordinal - today;
+    }
+    function formatExpiryDate(value) {
+      const parsed = calendarDay(value);
+      return parsed ? new Intl.DateTimeFormat('es-CO', { day:'numeric', month:'short' }).format(parsed.date) : '';
+    }
+
+    /* Días restantes reales (considera fecha ingresada, vida útil cerrada y tras abrir) */
     function daysLeft(it) {
-      let left = it.shelfLife - it.daysStored;
+      const vidaUtil = typeof it.expiresOn === 'string' && Number.isFinite(it.expiryDaysAtEntry) ? it.expiryDaysAtEntry : it.shelfLife;
+      let left = vidaUtil - it.daysStored;
       if (it.openedAt !== null) left = Math.min(left, it.daysAfterOpen - (it.daysStored - it.openedAt));
       return left;
     }
@@ -403,20 +456,29 @@
         if (!data || data.v !== 2 || !Array.isArray(data.items)) return null;
         const items = data.items
           .filter((i) => i && typeof i.id === 'string' && typeof i.name === 'string' && ZONES.includes(i.zone))
-          .map((i) => ({
-            ...i,
-            name: String(i.name).slice(0, 28),
-            daysStored: Number(i.daysStored) || 0,
-            shelfLife: Number(i.shelfLife) || 5,
-            daysAfterOpen: Number(i.daysAfterOpen) || 0,
-            openedAt: i.openedAt === null || i.openedAt === undefined ? null : Number(i.openedAt),
-            pinned: !!i.pinned,
-            row: i.row === 'back' ? 'back' : 'front'
-          }));
+          .map((i) => {
+            const item = {
+              ...i,
+              name: String(i.name).slice(0, 28),
+              daysStored: Number(i.daysStored) || 0,
+              shelfLife: Number.isFinite(Number(i.shelfLife)) ? Number(i.shelfLife) : 5,
+              daysAfterOpen: Number(i.daysAfterOpen) || 0,
+              openedAt: i.openedAt === null || i.openedAt === undefined ? null : Number(i.openedAt),
+              pinned: !!i.pinned,
+              row: i.row === 'back' ? 'back' : 'front'
+            };
+            if (!calendarDay(item.expiresOn) || !Number.isFinite(item.expiryDaysAtEntry)) {
+              delete item.expiresOn;
+              delete item.expiryDaysAtEntry;
+            }
+            return item;
+          });
         return { items, stamp: Number(data.stamp) || dayStamp() };
       } catch (_) { return null; }
     }
+    let enDemo = false;          // la demostración nunca se guarda
     function persist() {
+      if (enDemo) return;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, stamp: dayStamp(), items: state.items })); } catch (_) {}
     }
 
@@ -819,6 +881,29 @@
       return m;
     }
 
+    const texturasEmoji = new Map();
+    function dibujoEmoji(emoji) {
+      let mat = texturasEmoji.get(emoji);
+      if (!mat) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const g = c.getContext('2d');
+        g.font = '100px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(emoji, 64, 70);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        mat = new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.05 });
+        texturasEmoji.set(emoji, mat);
+      }
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.setScalar(0.36);
+      sprite.position.y = 0.19;
+      sprite.raycast = () => {};          // el toque lo recibe la esfera invisible
+      return sprite;
+    }
+    const materialToque = new THREE.MeshBasicMaterial({ visible: false });
+
     const MINI_OFFSETS = [[-0.07, 0, -0.05], [0.07, 0, -0.05], [-0.06, 0, 0.06], [0.06, 0, 0.06], [0, 0.11, 0]];
 
     function buildBody(v) {
@@ -832,7 +917,7 @@
         for (let i = 0; i < n; i++) {
           // El mini va dentro de un grupo escalado: así su altura también escala y no "flota"
           const wrap = new THREE.Group();
-          wrap.add(singleShape(rep.shape, mat));
+          wrap.add(dibujoEmoji(norm(rep.name) === 'atun' ? '🐟' : rep.emoji));
           wrap.scale.setScalar(0.55);
           wrap.position.set(...MINI_OFFSETS[i]);
           body.add(wrap);
@@ -856,8 +941,11 @@
           body.add(pack, rim);
         }
       } else {
-        body.add(singleShape(rep.shape, mat));
+        body.add(dibujoEmoji(norm(rep.name) === 'atun' ? '🐟' : rep.emoji));
       }
+      const toque = new THREE.Mesh(G('toque', () => new THREE.SphereGeometry(0.24, 10, 8)), materialToque);
+      toque.position.y = 0.18;
+      body.add(toque);
 
       body.traverse((c) => {
         if (c.isMesh) {
@@ -992,7 +1080,7 @@
         if (!e) e = createEntry(v);
 
         const count = v.members.length;
-        const bodySig = `${v.rep.shape}|${v.rep.color}|${v.rep.type}|${v.zone}|${Math.min(count, 5)}`;
+        const bodySig = `${v.rep.emoji}|${v.rep.shape}|${v.rep.color}|${v.rep.type}|${v.zone}|${Math.min(count, 5)}`;
         if (e.bodySig !== bodySig) {
           e.group.remove(e.body);
           e.body = buildBody(v);
@@ -1065,6 +1153,14 @@
         pill.textContent = 'Al día';
         msg.textContent = 'Todo en orden por ahora. Toca puertas o cajones en 3D para abrir o cerrar.';
       }
+      const partes = msg.textContent.match(/^(.*?\.)\s+(.+)$/);   // titular + detalle
+      if (partes) {
+        const titular = document.createElement('b'), detalle = document.createElement('span');
+        titular.textContent = partes[1]; detalle.textContent = partes[2];
+        msg.replaceChildren(titular, ' ', detalle);
+      }
+      $('mascot-face').textContent = sad ? '😱' : urgent.length ? '😮' : '😄';
+      $('mascot-face').setAttribute('aria-label', sad ? 'MeFood está preocupado por alimentos vencidos' : urgent.length ? 'MeFood está atento a alimentos por vencer' : 'MeFood está contento');
       $('mefood-mouth').setAttribute('d', sad ? 'M17 43 Q20 39.5 23 43' : 'M17 40 Q20 44.5 23 40');
     }
 
@@ -1091,9 +1187,10 @@
 
       const timeEl = $('insp-time');
       timeEl.className = st.level === 'ok' ? '' : st.level;
-      if (st.level === 'expired') timeEl.textContent = `Vencido hace ${-st.left} ${plural(-st.left, 'día', 'días')} · ${stored}`;
-      else if (st.left === 0) timeEl.textContent = `Vence hoy · ${stored}`;
-      else timeEl.textContent = `Quedan ${st.left} ${plural(st.left, 'día', 'días')} · ${stored}`;
+      const fechaEmpaque = item.expiresOn ? ` · empaque: ${formatExpiryDate(item.expiresOn)}` : '';
+      if (st.level === 'expired') timeEl.textContent = `Vencido hace ${-st.left} ${plural(-st.left, 'día', 'días')} · ${stored}${fechaEmpaque}`;
+      else if (st.left === 0) timeEl.textContent = `Vence hoy · ${stored}${fechaEmpaque}`;
+      else timeEl.textContent = `Quedan ${st.left} ${plural(st.left, 'día', 'días')} · ${stored}${fechaEmpaque}`;
 
       const badge = $('insp-badge');
       const opened = item.openedAt !== null;
@@ -1106,8 +1203,8 @@
       const btnOpen = $('insp-open');
       btnOpen.hidden = !item.canOpen;
       btnOpen.disabled = opened;
-      btnOpen.textContent = opened ? '✔ Ya abierto' : item.refrigerateOnOpen && item.zone !== 'fridge' ? '❄️ Abrir (a nevera)' : '🔓 Abrir';
-      $('insp-actions').style.gridTemplateColumns = `repeat(${item.canOpen ? 3 : 2}, 1fr)`;
+      btnOpen.textContent = opened ? '✔ Ya abierto' : item.refrigerateOnOpen && item.zone !== 'fridge' ? '❄️ Abrir (va a nevera)' : '🔓 Abrir';
+      $('insp-actions').style.gridTemplateColumns = `repeat(${item.canOpen ? 4 : 3}, 1fr)`;
 
       const btnFront = $('insp-front');
       btnFront.disabled = item.row === 'front';
@@ -1187,15 +1284,19 @@
 
     /* destino: 'nevera' | 'alacena' | null (lugar natural, como el formulario de texto).
        Devuelve true si guardó el alimento. Si el destino no corresponde, no guarda y MeFood explica por qué. */
-    function addPurchasedFood(raw, destino = null) {
+    function addPurchasedFood(raw, destino = null, expiresOn = '') {
       const clean = raw.trim().replace(/\s+/g, ' ').slice(0, 28);
       if (!clean) return false;
+      const expiryDaysAtEntry = expiresOn ? daysUntilDate(expiresOn) : null;
+      if (expiresOn && expiryDaysAtEntry === null) { showToast('⚠️ Revisa la fecha de vencimiento'); return false; }
       const found = findProduct(clean);
       const proto = found ? found.proto : DEFAULT_PROTO;
       const z = zonaParaDestino(found ? found.proto : null, destino);
       if (!z.ok) { showToast(`⚠️ ${z.motivo}`); return false; }
       const name = found ? proto.name : titleCase(clean);   // nombre canónico: «manzanas» agrupa con «Manzana»
-      const item = makeItem(name, proto, z.zone !== proto.zone ? { zone: z.zone } : {});
+      const extra = z.zone !== proto.zone ? { zone:z.zone } : {};
+      if (expiresOn) { extra.expiresOn = expiresOn; extra.expiryDaysAtEntry = expiryDaysAtEntry; }
+      const item = makeItem(name, proto, extra);
       // Si se guarda en otra condición que la natural (p. ej. cebolla en el cajón frío), usa la regla de ESA condición; si no hay, queda el valor local.
       const regla = found ? window.MeFoodInventario.reglaParaItem(item, reglasEstado.aplicadas, norm) : null;
       if (regla) {
@@ -1214,12 +1315,11 @@
       autoPrioritize();
       syncScene();
       persist();
-      focusOnItem(item.id);
 
       const total = state.items.filter((i) => norm(i.name) === norm(item.name)).length;
       const verbo = destino ? `guardado en ${lugarDe(destino)}` : 'agregado';
       const aviso = total > 1 ? `🛒 ${item.name} ${verbo} (×${total})` : `🛒 ${item.name} ${verbo}`;
-      showToast(found ? aviso : `${aviso} · duración genérica, sin fuente`);
+      showToast(`${found ? aviso : `${aviso} · duración genérica, sin fuente`}${expiresOn ? ` · vence ${formatExpiryDate(expiresOn)}` : ''}`);
       return true;
     }
 
@@ -1280,11 +1380,15 @@
       $('plan-casa').hidden = false;
       $('plan-firma').textContent = '';
       if (!vigentes.length) { $('plan-texto').textContent = 'No hay alimentos vigentes para usar.'; return; }
-      $('plan-texto').textContent = 'Pensando…';
+      const cuando = (d) => (d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`);
+      const vencidos = state.items.filter((it) => daysLeft(it) < 0).length;
+      const aviso = `⏰ Por vencer: ${vigentes.slice(0, 3).map((x) => `${x.producto} (${cuando(x.dias)})`).join(', ')}.` +
+        (vencidos ? ` 🗑️ ${vencidos} ya ${vencidos === 1 ? 'venció: sácalo' : 'vencieron: sácalos'}.` : '');
+      $('plan-texto').textContent = `${aviso} Pensando…`;
       $('btn-plan').disabled = true;
       const texto = await window.MeFoodAsistente.pedirPlan('casa', vigentes);
       $('btn-plan').disabled = false;
-      $('plan-texto').textContent = texto || 'Usa primero: ' + vigentes.slice(0, 3).map((x) => x.producto).join(', ') + '.';
+      $('plan-texto').textContent = texto ? `${aviso} ${texto}` : aviso;
       $('plan-firma').textContent = texto ? 'Redactado por Amazon Bedrock (Nova Lite).' : 'Asistente no disponible: lista por vencimiento.';
     });
 
@@ -1306,6 +1410,51 @@
 
     $('btn-view').addEventListener('click', returnToOverview);
 
+    $('insp-remove').addEventListener('click', () => {
+      const fuera = state.items.find((i) => i.id === state.selectedId);
+      if (!fuera) return;
+      state.items = state.items.filter((i) => i !== fuera);
+      state.selectedId = null;
+      autoPrioritize();
+      syncScene();
+      persist();
+      returnToOverview();
+      showToast(`✕ Quité ${fuera.name}`);
+    });
+
+    /* Demostración: avanza días con zoom en lo más urgente y al final restaura tu inventario. */
+    $('btn-demo').addEventListener('click', async () => {
+      const boton = $('btn-demo');
+      if (enDemo) { enDemo = 'salir'; return; }
+      const copia = JSON.stringify(state.items);
+      const bloqueados = [$('quick-chips'), $('add-form'), $('inspector')];
+      enDemo = true;
+      bloqueados.forEach((n) => { n.inert = true; });
+      boton.textContent = '⏹ Salir del demo';
+      $('plan-casa').hidden = true;
+      for (let dia = 1; dia <= 4 && enDemo === true; dia++) {
+        advanceDays(1);
+        autoPrioritize();
+        const hoy = [...new Set(state.items.filter((it) => daysLeft(it) === 0).map((it) => it.name))];
+        const foco = state.items.find((it) => daysLeft(it) === 0) || state.items.find((it) => it.id === mostUrgentId());
+        state.selectedId = foco ? foco.id : null;
+        syncScene();
+        if (foco) focusOnItem(foco.id);
+        showToast(`⏩ Día +${dia}: ${hoy.length ? `vence ${hoy.slice(0, 3).join(', ')}` : 'mira lo que ya se venció'}`);
+        await new Promise((ok) => setTimeout(ok, 2800));
+      }
+      state.items = JSON.parse(copia);
+      enDemo = false;
+      levelMemory.clear();
+      state.selectedId = null;
+      autoPrioritize();
+      syncScene();
+      returnToOverview();
+      bloqueados.forEach((n) => { n.inert = false; });
+      boton.textContent = '▶ Ver cómo vence';
+      showToast('Fin del demo: tu inventario quedó como estaba');
+    });
+
     $('btn-reset').addEventListener('click', () => {
       state.items = createInitialItems();
       levelMemory.clear();
@@ -1323,11 +1472,27 @@
       ev.preventDefault();
       const input = $('food-input');
       if (input.value.trim()) {
-        addPurchasedFood(input.value);
-        input.value = '';
-        renderChips();
-        input.blur();                             // cierra el teclado en móvil
+        const ok = addPurchasedFood(input.value, null, $('expiry-input').value);
+        if (ok) {
+          input.value = '';
+          resetExpiryEntry();
+          renderChips();
+          input.blur();                             // cierra el teclado en móvil
+        }
       }
+    });
+    function resetExpiryEntry() {
+      $('expiry-input').value = '';
+      $('expiry-row').hidden = true;
+      $('btn-expiry').setAttribute('aria-expanded', 'false');
+      $('btn-expiry').setAttribute('aria-pressed', 'false');
+    }
+    $('btn-expiry').addEventListener('click', () => {
+      const abrir = $('expiry-row').hidden;
+      $('expiry-row').hidden = !abrir;
+      $('btn-expiry').setAttribute('aria-expanded', String(abrir));
+      $('btn-expiry').setAttribute('aria-pressed', String(abrir));
+      if (abrir) $('expiry-input').focus();
     });
 
     /* ---------- Toques sobre el 3D ---------- */
@@ -1355,20 +1520,14 @@
       pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
 
-      for (const hit of raycaster.intersectObjects(rootGroup.children, true)) {
+      const toques = raycaster.intersectObjects(rootGroup.children, true);
+      // Un alimento a la vista se selecciona aunque el rayo toque antes el vidrio o una pared.
+      for (const hit of toques) {
+        const entry = hit.object.userData.entryKey && entries.get(hit.object.userData.entryKey);
+        if (entry && (entry.zone === 'pantry' ? state.pantryOpen : state.fridgeOpen)) { selectFood(entry.repId); return; }
+      }
+      for (const hit of toques) {
         const ud = hit.object.userData;
-        if (ud.entryKey) {
-          const entry = entries.get(ud.entryKey);
-          if (entry) selectFood(entry.repId);
-          return;
-        }
-        if (ud.interactiveDoor === 'drawer') {
-          state.drawerOpen = !state.drawerOpen;
-          if (state.drawerOpen) state.fridgeOpen = true;
-          syncScene();
-          showToast(state.drawerOpen ? '🥬 Cajón de verduras deslizado' : '🥬 Cajón de verduras cerrado');
-          return;
-        }
         if (ud.interactiveDoor === 'pantry') {
           state.pantryOpen = !state.pantryOpen;
           syncScene();
@@ -1471,8 +1630,8 @@
 
     // Guarda y limpia la búsqueda. Si el destino no corresponde, no guarda y deja elegir otro.
     function guardarFicha(f, destino) {
-      const ok = addPurchasedFood(f.nombre, destino);
-      if (ok) { $('food-input').value = ''; renderChips({ foco: f.nombre }); }
+      const ok = addPurchasedFood(f.nombre, destino, $('expiry-input').value);
+      if (ok) { $('food-input').value = ''; resetExpiryEntry(); renderChips({ foco: f.nombre }); }
       return ok;
     }
 
