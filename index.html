@@ -197,6 +197,18 @@
       #bottom-col > :first-child { margin-top: auto; }
     }
 
+    @media (max-width: 600px) and (orientation: portrait) {
+      #bottom-col { position: relative; }
+      .inspector { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); min-height: 0; }
+      .glass.inspector:has(#insp-detail:not([hidden])) { background: rgba(255,255,255,.97); }
+      .inspector:has(#insp-detail[hidden]) { display: none; }
+      #add-form { grid-template-columns: auto minmax(0,1fr) auto; }
+      #food-input { grid-column: 1 / -1; }
+      #add-form > button { min-height: 36px; }
+      .marca-bar .tag { display: none; }
+      #mascot-message > span { display: none; }
+    }
+
     #webgl-error { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 14px; color: #475569; }
   </style>
 
@@ -1460,7 +1472,7 @@
       levelMemory.clear();
       state.pantryOpen = state.fridgeOpen = state.drawerOpen = true;
       autoPrioritize();
-      state.selectedId = mostUrgentId();
+      state.selectedId = window.matchMedia('(max-width: 600px)').matches ? null : mostUrgentId();
       puffCold();
       syncScene();
       persist();
@@ -1954,7 +1966,7 @@
         state.items = createInitialItems();
       }
       autoPrioritize();
-      state.selectedId = mostUrgentId();
+      state.selectedId = window.matchMedia('(max-width: 600px)').matches ? null : mostUrgentId();
       puffCold();
       applyFit(false, true);
       syncScene();

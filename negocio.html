@@ -95,6 +95,8 @@
         <div class="track"><i class="ok" id="used-bar"></i><i class="risk" id="risk-bar"></i></div>
       </section>
       <button id="make-plan" class="primary" type="button">✨ ¿Cómo evito botarlo?</button>
+      <button class="demo" id="ver-demo-tiempo" type="button">▶ Demo: pasa el tiempo</button>
+      <button class="demo" id="reiniciar" type="button">↺ Reiniciar ejemplo</button>
       <section class="glass card" id="plan-card" hidden aria-live="polite"><p id="plan"></p><p class="firma" id="firma"></p></section>
       <details class="glass card" id="agregar">
         <summary>➕ Cargar un lote</summary>
@@ -109,8 +111,6 @@
         </form>
         <p class="note">Tus lotes quedan solo en este navegador. Al pedir el plan se envían producto y días restantes, nada más.</p>
       </details>
-      <button class="demo" id="ver-demo-tiempo" type="button">▶ Demo: pasa el tiempo</button>
-      <button class="demo" id="reiniciar" type="button">↺ Reiniciar ejemplo</button>
       <img class="shelf" src="img/estante.webp" alt="">
     </div>
     <div class="col" id="inventory-groups" aria-live="polite"></div>
@@ -158,7 +158,7 @@
     const nombre = crear('div', 'name');
     nombre.append(crear('b', '', f.producto), crear('span', '', `Lote ${f.lote}`));
     top.append(crear('span', 'emoji', emojiDe(f.producto)), nombre, crear('span', 'badge', aviso));
-    const cuando = f.vencido ? `Venció el ${fechaDe(d)}` : `Vence el ${fechaDe(d)}${d === 0 ? ' (hoy)' : d === 1 ? ' (mañana)' : ` (en ${d} días)`}`;
+    const cuando = f.vencido ? `Venció el ${fechaDe(d + pasados)}` : `Vence el ${fechaDe(d + pasados)}${d === 0 ? ' (hoy)' : d === 1 ? ' (mañana)' : ` (en ${d} días)`}`;
     const meta = crear('div', 'meta');
     const cantidad = f.vencido ? `${num.format(f.cantidad)} ${f.unidad} perdidos`
       : f.enRiesgo > 0 ? `Te sobrarían ${num.format(f.enRiesgo)} de ${num.format(f.cantidad)} ${f.unidad}`
@@ -237,10 +237,11 @@
     ].join(' ') || (lotes.length ? 'Según la proyección, nada se te queda.' : 'Toca «Cargar un lote» aquí abajo.');
     el('saludo').textContent = alarma ? '¡Ey! Hay comida pidiendo pista. Mira lo rojo primero.' : 'Vas bien. Yo te aviso cuando algo se acerque.';
     if (pasados) {
-      el('alerta').classList.remove('calma');
-      el('alerta-titulo').textContent = `😱 Día +${pasados}: ya se fue a la caneca`;
-      el('risk-total').textContent = plata.format(resultado.valorVencido);
-      el('alerta-texto').textContent = riesgo > 0 ? `Y todavía están en riesgo ${plata.format(riesgo)}.` : 'Ya no queda nada más en riesgo.';
+      const perdido = resultado.valorVencido;
+      el('alerta').classList.toggle('calma', !perdido);
+      el('alerta-titulo').textContent = perdido ? `😱 Día +${pasados}: ya se fue a la caneca` : `✅ Día +${pasados}: todavía no se pierde nada`;
+      el('risk-total').textContent = plata.format(perdido);
+      el('alerta-texto').textContent = riesgo > 0 ? `${perdido ? 'Y todavía están' : 'Están'} en riesgo ${plata.format(riesgo)}.` : 'No queda nada más en riesgo.';
     }
     el('business-face').textContent = alarma ? '😟' : '😄';
     el('business-face').setAttribute('aria-label', alarma ? 'MeFood está atento a alimentos en riesgo' : 'MeFood está contento');
@@ -276,6 +277,7 @@
   el('ver-demo-tiempo').addEventListener('click', async () => {
     if (corriendo) { corriendo = false; return; }
     corriendo = true;
+    el('ver-demo').click();
     el('ver-demo-tiempo').textContent = '⏹ Salir del demo';
     for (let dia = 1; dia <= 4 && corriendo; dia++) {
       pasados = dia;
