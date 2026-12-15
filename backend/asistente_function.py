@@ -5,16 +5,19 @@ La prioridad la decide este código (lo que vence antes va primero). El modelo s
 import json
 import os
 import re
+import time
 
 MODEL_ID = os.environ.get("MODEL_ID", "us.amazon.nova-lite-v1:0")
 MAX_ITEMS = 12
+TOPE_DIARIO = 300  # llamadas al modelo por día en cada instancia (se reinicia con la instancia)
+_uso = {"dia": None, "n": 0}
 _cliente = None
 
 SISTEMA = {
     "casa": "Eres MeFood, ayudante de cocina. Propón en español una idea de comida sencilla.",
     "negocio": (
         "Eres MeFood, asesor de inventario de un restaurante. No des recetas ni menús."
-        " Según el tipo de cada producto de la lista, responde en español con exactamente tres líneas:"
+        " Según el tipo de cada producto de la lista, responde en español con exactamente tres líneas en total (no tres por producto):"
         " '🧊 Prevención:' (conservación y rotación), '⚠️ Riesgo:' (qué se puede perder primero y por qué) y"
         " '💰 Gasto:' (ajuste de compras, porciones o salida del producto)."
     ),
@@ -44,7 +47,10 @@ def limpiar(items):
         if not nombre or not isinstance(dias, (int, float)) or isinstance(dias, bool) or not 0 <= dias <= 3650:
             continue
         salida.append({"producto": nombre, "dias": int(dias)})
-    return sorted(salida, key=lambda x: x["dias"])[:MAX_ITEMS]
+    unicos = {}  # un renglón por producto: el lote que vence primero
+    for x in sorted(salida, key=lambda x: x["dias"]):
+        unicos.setdefault(x["producto"].lower(), x)
+    return list(unicos.values())[:MAX_ITEMS]
 
 
 def _bedrock():
@@ -67,6 +73,13 @@ def lambda_handler(event, context):
         return _respuesta(400, {"error": "entrada no válida"})
     if not items:
         return _respuesta(400, {"error": "no hay alimentos vigentes"})
+
+    hoy = time.strftime("%Y-%m-%d", time.gmtime())
+    if _uso["dia"] != hoy:
+        _uso.update(dia=hoy, n=0)
+    if _uso["n"] >= TOPE_DIARIO:
+        return _respuesta(429, {"error": "límite diario alcanzado"})
+    _uso["n"] += 1
 
     lista = "\n".join(f"- {i['producto']} (vence en {i['dias']} días)" for i in items)
     try:

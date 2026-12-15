@@ -42,6 +42,14 @@ const leerAlmacen = (page) =>
 
 const leerAlmacenCrudo = (page) => page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY);
 
+/** Los controles «+1 Día», «Reiniciar», «Ordenar por vencimiento», «Centrar» y «Ver cómo vence» viven dentro del panel
+ *  plegable «Demo» (`<details id="demo-panel">`), cerrado por defecto. Solo en la app actual: el HTML original los muestra siempre. */
+async function abrirDemo(page) {
+  const panel = page.locator('#demo-panel');
+  if (!(await panel.evaluate((d) => d.open))) await panel.locator('summary').click();
+  await page.locator('#btn-day').waitFor({ state: 'visible' });
+}
+
 /** Texto visible del documento (lo que ve una persona, sin atributos ocultos). */
 const textoVisible = (page) => page.evaluate(() => document.body.innerText);
 
@@ -70,4 +78,4 @@ const fraccionContraste = (page, png, umbral = 25) =>
 /** Caja (x, y, ancho, alto) de un elemento; null si no se ve. */
 const caja = async (page, selector) => page.locator(selector).first().boundingBox();
 
-module.exports = { APP, ORIGINAL, STORAGE_KEY, urlArchivo, vigilar, abrir, reposo, leerAlmacen, leerAlmacenCrudo, textoVisible, caja, fraccionContraste };
+module.exports = { APP, ORIGINAL, STORAGE_KEY, urlArchivo, vigilar, abrir, abrirDemo, reposo, leerAlmacen, leerAlmacenCrudo, textoVisible, caja, fraccionContraste };

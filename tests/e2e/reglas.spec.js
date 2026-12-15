@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const { APP, ORIGINAL, STORAGE_KEY, vigilar, abrir, leerAlmacen } = require('./helpers');
+const { APP, ORIGINAL, STORAGE_KEY, vigilar, abrir, abrirDemo, leerAlmacen } = require('./helpers');
 
 const API_BASE = 'https://mefood-test.lambda-url.us-east-2.on.aws';
 const REGLAS_KEY = 'mefood-reglas-aplicadas-v1';
@@ -282,6 +282,7 @@ test.describe('QA-14 · privacidad de la petición a AWS', () => {
     // Operaciones de inventario: ninguna debe producir otra petición.
     await page.locator('#food-input').fill('Pera');
     await page.locator('#add-form button[type=submit]').click();
+    await abrirDemo(page);
     await page.locator('#btn-day').click();
     await page.locator('#insp-consume').click();
     await page.locator('#btn-fifo').click();
@@ -299,39 +300,63 @@ test.describe('QA-14 · privacidad de la petición a AWS', () => {
   });
 });
 
-test.describe('D-02 · disposición del indicador (sin solapamientos)', () => {
+test.describe('D-02 · disposición del indicador «Reglas» (ahora en el pie, junto a «Demo»)', () => {
+  // El indicador pasó de la barra superior (bajo el eslogan) al pie del panel inferior, dentro del resumen del panel plegable «Demo».
   const tamanos = [
     { n: '360x740', width: 360, height: 740 }, { n: '390x844', width: 390, height: 844 },
     { n: '430x932', width: 430, height: 932 }, { n: '844x390', width: 844, height: 390 }, { n: '1280x800', width: 1280, height: 800 }
   ];
   for (const t of tamanos) {
     for (const modo of ['local', 'aws']) {
-      test(`a ${t.n} el indicador «${modo === 'aws' ? 'Reglas: AWS' : 'Modo local'}» queda bajo el eslogan, sin solapar ni desbordar`, async ({ browser }) => {
+      test(`a ${t.n} el indicador «${modo === 'aws' ? 'Reglas: AWS' : 'Modo local'}» queda en el pie del panel, junto a «Demo», sin solapar ni desbordar`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width: t.width, height: t.height } });
         const page = await ctx.newPage();
         if (modo === 'aws') await simularApi(page);              // sin simular la API, la app queda en «Modo local»
         await abrir(page);
         const esperado = modo === 'aws' ? 'Reglas: AWS' : 'Modo local';
         await expect(estado(page)).toHaveText(esperado, { timeout: 8000 });
-        // Con una pastilla larga («1 por consumir») es el peor caso de ancho para la barra.
-        await page.evaluate(() => { document.getElementById('mascot-pill').textContent = '12 por consumir'; });
+
+        // Estructura: dentro del resumen del panel «Demo», que está en el panel inferior, y ya no en la barra superior.
+        await expect(page.locator('#bottom-col #demo-panel > summary #rules-status')).toHaveCount(1);
+        await expect(page.locator('#top-bar #rules-status')).toHaveCount(0);
+        await expect(page.locator('#demo-panel')).not.toHaveAttribute('open', '');   // plegado por defecto: el indicador se ve igualmente
+        await expect(estado(page)).toBeVisible();
+
         const m = await page.evaluate(() => {
-          const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
+          const caja = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
           const reg = document.getElementById('rules-status');
-          return { tag: r('#top-bar .tag'), reg: r('#rules-status'), pill: r('#mascot-pill'), barra: r('#top-bar'), texto: reg.textContent,
+          const resumen = document.querySelector('#demo-panel > summary');
+          const etiqueta = resumen.lastElementChild;                    // «▸ Demo»
+          const panel = document.querySelector('#bottom-col .panel');
+          const formulario = document.getElementById('add-form');
+          const chips = document.getElementById('quick-chips');
+          return { reg: caja(reg), etiqueta: caja(etiqueta), etiquetaTexto: etiqueta.textContent, resumen: caja(resumen), panel: caja(panel),
+                   formulario: caja(formulario), chips: caja(chips), texto: reg.textContent,
                    truncado: reg.scrollWidth > reg.clientWidth + 1, desborda: document.documentElement.scrollWidth > window.innerWidth };
         });
         expect(m.texto).toBe(esperado);
-        expect(m.reg.y, 'debe estar debajo del eslogan').toBeGreaterThanOrEqual(m.tag.b - 1);
-        expect(m.reg.x, 'alineado con el borde del eslogan').toBeLessThanOrEqual(m.tag.x + 8);
-        expect(m.reg.r, 'no invade la pastilla de estado').toBeLessThanOrEqual(m.pill.x + 1);
-        expect(m.tag.r, 'el eslogan no invade la pastilla').toBeLessThanOrEqual(m.pill.x + 1);
-        expect(m.reg.b, 'dentro de la barra').toBeLessThanOrEqual(m.barra.b);
+        expect(m.etiquetaTexto).toContain('Demo');
+        expect(m.reg.r, 'no invade «▸ Demo»').toBeLessThanOrEqual(m.etiqueta.x + 1);
+        expect(Math.abs((m.reg.y + m.reg.h / 2) - (m.etiqueta.y + m.etiqueta.h / 2)), 'misma línea que «▸ Demo»').toBeLessThanOrEqual(6);
+        expect(m.reg.x, 'dentro del panel').toBeGreaterThanOrEqual(m.panel.x);
+        expect(m.reg.b, 'dentro del panel').toBeLessThanOrEqual(m.panel.b);
+        expect(m.reg.y, 'al pie: debajo del formulario y de las fichas').toBeGreaterThanOrEqual(m.formulario.b - 1);
+        expect(m.reg.y).toBeGreaterThanOrEqual(m.chips.b - 1);
         expect(m.truncado, `«${m.texto}» no debe cortarse`).toBe(false);
-        expect(m.desborda).toBe(false);
+        expect(m.desborda, 'sin desbordar horizontalmente').toBe(false);
+
+        // La barra superior sigue entera con el peor caso de pastilla («12 por consumir»).
+        await page.evaluate(() => { document.getElementById('mascot-pill').textContent = '12 por consumir'; });
+        const barra = await page.evaluate(() => {
+          const c = (s) => document.querySelector(s).getBoundingClientRect();
+          return { pastilla: c('#mascot-pill'), barra: c('#top-bar'), desborda: document.documentElement.scrollWidth > window.innerWidth };
+        });
+        expect(barra.pastilla.right, 'la pastilla cabe en la barra superior').toBeLessThanOrEqual(barra.barra.right + 1);
+        expect(barra.desborda).toBe(false);
+
         const carpeta = require('node:path').resolve(__dirname, '../../docs/evidencia/despues');
         require('node:fs').mkdirSync(carpeta, { recursive: true });
-        await page.locator('#top-bar').screenshot({ path: `${carpeta}/indicador-${t.n}-${modo === 'aws' ? 'reglas-aws' : 'modo-local'}.png` });
+        await page.locator('#bottom-col').screenshot({ path: `${carpeta}/indicador-${t.n}-${modo === 'aws' ? 'reglas-aws' : 'modo-local'}.png` });
         await ctx.close();
       });
     }

@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const { APP, urlArchivo, vigilar, abrir, leerAlmacen, fraccionContraste, STORAGE_KEY } = require('./helpers');
+const { APP, urlArchivo, vigilar, abrir, abrirDemo, leerAlmacen, fraccionContraste, STORAGE_KEY } = require('./helpers');
 
 test.describe('QA-01 · carga de la cocina 3D', () => {
   test('la escena 3D se dibuja sin errores de JavaScript', async ({ page }) => {
@@ -58,6 +58,7 @@ test.describe('QA-14 (línea base) · ninguna operación de inventario sale del 
     // Operaciones de inventario: agregar por texto, +1 día y reiniciar.
     await page.locator('#food-input').fill('Pera');
     await page.locator('#add-form button[type=submit]').click();
+    await abrirDemo(page);                        // +1 Día y Reiniciar están dentro del panel «Demo»
     await page.locator('#btn-day').click();
     await page.locator('#btn-reset').click();
     await page.waitForTimeout(600);

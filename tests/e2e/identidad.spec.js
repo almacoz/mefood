@@ -20,11 +20,14 @@ async function leerMascota(page) {
   return page.evaluate(() => {
     const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { alto: Math.round(b.height * 100) / 100, ancho: Math.round(b.width * 100) / 100, y: Math.round(b.y * 100) / 100 }; };
     const boca = document.querySelector('#mefood-mouth, #pancho-mouth');
+    const cara = document.getElementById('mascot-face');          // emoji accesible: solo existe en la app actual
     return {
       boca: boca ? boca.getAttribute('d') : null,
       pastilla: document.getElementById('mascot-pill').textContent,
       claseP: document.getElementById('mascot-pill').className,
       punto: document.getElementById('mascot-dot').className,
+      cara: cara ? cara.textContent : null,
+      caraAria: cara ? cara.getAttribute('aria-label') : null,
       mensaje: document.getElementById('mascot-message').textContent,
       barraSuperior: r('top-bar'),
       panelInferior: r('bottom-col')
@@ -70,11 +73,20 @@ test.describe('QA-17 · identidad MeFood', () => {
     expect(reg.errores, reg.errores.join('\n')).toEqual([]);
   });
 
-  test('la barra muestra un único personaje: la cara naranja, sin la nevera azul', async ({ page }) => {
+  test('la barra muestra un único personaje: MeFood (cara accesible), sin la nevera azul ni el SVG a la vista', async ({ page }) => {
     await abrir(page);
+    const cara = page.locator('#top-bar #mascot-face');
+    await expect(cara).toHaveCount(1);
+    await expect(cara).toBeVisible();
+    await expect(cara).toHaveAttribute('role', 'img');
+    await expect(cara).toHaveAttribute('aria-label', /MeFood/);
+    await expect(page.locator('#top-bar .mascot')).toHaveCount(1);
+    await expect(page.locator('#top-bar .mascot')).toHaveAttribute('aria-label', 'MeFood');
+
+    // El SVG con las dos formas y la boca sigue en el DOM (updateHud lo actualiza) pero oculto: no se ve ningún segundo personaje.
     const svg = page.locator('#top-bar .mascot svg');
-    await expect(svg).toHaveAttribute('role', 'img');
-    await expect(svg).toHaveAttribute('aria-label', /MeFood/);
+    await expect(svg).toHaveCount(1);
+    await expect(svg).toBeHidden();
     const rasgos = await svg.evaluate((el) => ({
       bocas: el.querySelectorAll('path[id$="-mouth"]').length,
       ojos: el.querySelectorAll('circle').length,
@@ -83,6 +95,8 @@ test.describe('QA-17 · identidad MeFood', () => {
     }));
     expect(rasgos).toEqual({ bocas: 1, ojos: 2, azules: 0, naranjas: 2 });
     await expect(page.locator('#mefood-mouth')).toHaveCount(1);
+    // Nada de «Fridgi» ni «Pancho» en el DOM (la clave de almacenamiento es lo único heredado).
+    expect((await page.content()).replace(/fridgi-pancho-v2/g, '')).not.toMatch(/fridgi|pancho/i);
   });
 
   test('MeFood conserva sus expresiones y avisos en los tres estados, idénticos a la versión original', async ({ browser }) => {
@@ -112,13 +126,19 @@ test.describe('QA-17 · identidad MeFood', () => {
     expect(despues['2-por-consumir']).toMatchObject({ boca: BOCA_ALEGRE, pastilla: '1 por consumir', claseP: 'pill warn', punto: 'dot warn' });
     expect(despues['2-por-consumir'].mensaje).toBe('Espinaca vence hoy. Mejor consúmelo primero.');
     expect(despues['3-al-dia']).toMatchObject({ boca: BOCA_ALEGRE, pastilla: 'Al día', claseP: 'pill ok', punto: 'dot' });
+    // La cara de MeFood (emoji accesible) cambia con el estado, como antes la boca.
+    expect(despues['1-vencido']).toMatchObject({ cara: '😱', caraAria: 'MeFood está preocupado por alimentos vencidos' });
+    expect(despues['2-por-consumir']).toMatchObject({ cara: '😮', caraAria: 'MeFood está atento a alimentos por vencer' });
+    expect(despues['3-al-dia']).toMatchObject({ cara: '😄', caraAria: 'MeFood está contento' });
     expect(reg.errores, reg.errores.join('\n')).toEqual([]);
     await ctxNuevo.close();
   });
 
-  test('el HUD solo crece lo aprobado (D-02 y D-03) y la cocina 3D no se desfigura', async ({ browser }) => {
-    // Antes de D-02 y D-03 esta prueba exigía alturas idénticas al original. Esas dos decisiones añaden
-    // dos filas (indicador bajo el eslogan y fuente en el inspector): se fijan los aumentos medidos como límite.
+  test('el HUD rediseñado (cabecera con marca, panel con Demo) mantiene la cocina 3D en un tamaño razonable frente al original', async ({ browser }) => {
+    // La cabecera ahora tiene una barra de marca (logo, nombre, eslogan y modo Casa/Negocio) además de la barra de MeFood, y el panel
+    // inferior lleva el indicador de reglas y el panel plegable «Demo». Medido el 2026-12-14 frente al HTML original:
+    //   barra superior 64,6 → 133,3 px · panel inferior 267 → 249 px · escala de la cocina ×1,000 en pantallas estrechas y ×0,903 en 1280×800.
+    // Esta prueba fija esas medidas con un margen para detectar que la cocina se encoja MÁS de lo que ya lo hace.
     const informe = [];
     for (const t of TAMANOS) {
       const medidas = {};
@@ -135,21 +155,21 @@ test.describe('QA-17 · identidad MeFood', () => {
         await page.screenshot({ path: path.join(EVIDENCIA, version === 'original' ? 'antes' : 'despues', `responsive-${t.nombre}.png`) });
         await ctx.close();
       }
-      const dBarra = medidas.nueva.barraSuperior.alto - medidas.original.barraSuperior.alto;
-      expect(dBarra, `barra superior a ${t.nombre}`).toBeGreaterThan(7);
-      expect(dBarra, `barra superior a ${t.nombre}`).toBeLessThan(11);
-      const horizontal = t.width > t.height;
+      const barra = medidas.nueva.barraSuperior.alto;
+      expect(barra, `barra superior a ${t.nombre}`).toBeGreaterThan(125);
+      expect(barra, `barra superior a ${t.nombre}`).toBeLessThan(142);
+      const horizontal = t.nombre.includes('horizontal');   // solo el teléfono en horizontal reparte el HUD en dos columnas
       if (!horizontal) {
-        const dPanel = medidas.nueva.panelInferior.alto - medidas.original.panelInferior.alto;
-        expect(dPanel, `panel inferior a ${t.nombre}`).toBeGreaterThan(11);
-        expect(dPanel, `panel inferior a ${t.nombre}`).toBeLessThan(16);
-        // Escala de la cocina: separación vertical entre dos etiquetas (alacena arriba, cajón abajo).
-        const sep = (m) => m.etiquetas.abajo - m.etiquetas.arriba;
-        const escala = sep(medidas.nueva) / sep(medidas.original);
-        informe.push(`${t.nombre}: barra +${dBarra.toFixed(1)} px, panel +${dPanel.toFixed(1)} px, escala 3D ×${escala.toFixed(3)}`);
-        expect(escala, `escala de la cocina a ${t.nombre}`).toBeGreaterThan(0.92);
-        expect(escala, `escala de la cocina a ${t.nombre}`).toBeLessThanOrEqual(1.0);
+        const panel = medidas.nueva.panelInferior.alto;
+        expect(panel, `panel inferior a ${t.nombre}`).toBeGreaterThan(238);
+        expect(panel, `panel inferior a ${t.nombre}`).toBeLessThan(260);
       }
+      // Escala de la cocina: separación vertical entre dos etiquetas (alacena arriba, cajón abajo), respecto al original.
+      const sep = (m) => m.etiquetas.abajo - m.etiquetas.arriba;
+      const escala = sep(medidas.nueva) / sep(medidas.original);
+      informe.push(`${t.nombre}: barra ${medidas.original.barraSuperior.alto}→${barra}, panel ${medidas.original.panelInferior.alto}→${medidas.nueva.panelInferior.alto}, escala 3D ×${escala.toFixed(3)}`);
+      expect(escala, `escala de la cocina a ${t.nombre}`).toBeGreaterThan(0.88);
+      expect(escala, `escala de la cocina a ${t.nombre}`).toBeLessThanOrEqual(1.02);
     }
     test.info().annotations.push({ type: 'medidas', description: informe.join(' | ') });
     console.log('MEDIDAS-HUD ' + informe.join(' | '));
