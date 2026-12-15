@@ -283,7 +283,6 @@
       pasados = dia;
       pintar();
       el('saludo').textContent = `⏩ Día +${dia}: esto pasa si no cambias nada.`;
-      el('alerta').scrollIntoView({ behavior: 'smooth', block: 'start' });
       el('inventory-groups').querySelector('.lot.urgent, .lot.expired')?.classList.add('foco');
       await new Promise((ok) => setTimeout(ok, 2500));
     }
