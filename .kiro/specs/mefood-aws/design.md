@@ -499,6 +499,8 @@ La prueba usa el mismo origen para las dos versiones: abre la copia del original
 
 ## 14. Indicador «Reglas: AWS / Modo local» (D-02, aprobada)
 
+> **Actualización 2026-12-14:** el propietario movió el indicador al pie del panel inferior, dentro del resumen del panel plegable «Demo», y rediseñó la cabecera. La ubicación y el cálculo de alturas descritos abajo corresponden al diseño anterior; el comportamiento (máquina de estados) no cambió. Medidas actuales en `docs/testing.md`.
+
 Ubicación: la barra superior agrupa eslogan e indicador en una columna a la derecha de «MeFood». El indicador queda justo debajo del eslogan y alineado con su borde.
 
 ```

@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { APP, urlArchivo, vigilar, abrir, abrirDemo, leerAlmacen, fraccionContraste, STORAGE_KEY } = require('./helpers');
 
 test.describe('QA-01 · carga de la cocina 3D', () => {
-  test('la escena 3D se dibuja sin errores de JavaScript', async ({ page }) => {
+  test('la escena 3D se dibuja sin errores de JavaScript', { tag: '@humo' }, async ({ page }) => {
     const reg = vigilar(page);
     await abrir(page);
 
@@ -95,7 +95,7 @@ test.describe('QA-16 · funciona sin cuenta', () => {
 });
 
 test.describe('Aislamiento: ninguna prueba llama a AWS real', () => {
-  test('el servidor de pruebas sirve un config.js con API_URL vacía, no el del repositorio', async ({ request }) => {
+  test('el servidor de pruebas sirve un config.js con API_URL vacía, no el del repositorio', { tag: '@humo' }, async ({ request }) => {
     const servido = await (await request.get('/config.js')).text();
     expect(servido).toContain("API_URL:''");
     expect(servido).not.toMatch(/lambda-url|amazonaws|\.on\.aws/);
@@ -109,7 +109,7 @@ test.describe('Aislamiento: ninguna prueba llama a AWS real', () => {
     }
   });
 
-  test('red de seguridad: un host *.on.aws real no puede resolverse desde el navegador de pruebas', async ({ page }) => {
+  test('red de seguridad: un host *.on.aws real no puede resolverse desde el navegador de pruebas', { tag: '@humo' }, async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
     const resultado = await page.evaluate(() =>
       fetch('https://prueba-bloqueo-12345.lambda-url.us-east-2.on.aws', { mode: 'no-cors' }).then(() => 'llegó', (e) => 'bloqueado: ' + e.name));

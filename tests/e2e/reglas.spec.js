@@ -64,7 +64,7 @@ test.describe('D-02 · indicador «Reglas: AWS» / «Modo local»', () => {
     expect(reg.peticiones.filter((p) => /lambda-url|amazonaws/.test(p.url))).toEqual([]);
   });
 
-  test('«Reglas: AWS» solo aparece tras validar y aplicar reglas válidas', async ({ page }) => {
+  test('«Reglas: AWS» solo aparece tras validar y aplicar reglas válidas', { tag: '@humo' }, async ({ page }) => {
     await simularApi(page);
     await abrir(page);
     await expect(estado(page)).toHaveText('Reglas: AWS');

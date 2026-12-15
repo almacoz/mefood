@@ -8,7 +8,9 @@
     "serve": "python3 -m http.server 4173 --bind 127.0.0.1",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:e2e": "playwright test",
-    "test": "npm run test:unit && npm run test:e2e"
+    "test": "npm run test:rapido",
+    "test:rapido": "npm run test:unit && python3 -m pytest tests/py -q -p no:cacheprovider && playwright test --grep @humo",
+    "test:completo": "npm run test:unit && python3 -m pytest tests/py -q -p no:cacheprovider && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0"

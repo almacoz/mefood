@@ -9,7 +9,8 @@ npm install                       # solo @playwright/test (devDependency). No de
 npm run test:unit                 # Node: catálogo, reconocimiento de productos, carga de reglas
 python3 -m pytest tests/py -q     # Python: Lambda, validador y cargador (sin AWS, sin boto3)
 npm run test:e2e                  # Playwright en Chrome (arranca solo un servidor en 127.0.0.1:4173)
-npm test                          # unitarias de Node + E2E
+npm test                          # RÁPIDO (por defecto): unitarias de Node y Python + 6 pruebas de humo en navegador (~1 min)
+npm run test:completo             # TODO: unitarias + las 87 pruebas de navegador (~10 min, pesada: dibuja WebGL por software)
 ```
 
 Un solo archivo: `npx playwright test tests/e2e/dnd.spec.js`.
@@ -21,25 +22,23 @@ Notas:
 - Escriben capturas en `docs/evidencia/antes` (desde la copia del HTML original) y `docs/evidencia/despues`.
 - `tests/fixtures/index.original.html` es el HTML original, de solo lectura. No lo edites: varias pruebas lo comparan con la versión actual.
 
-## Resultado de las ejecuciones (2026-12-14, tras reglas por condición y contexto regional)
+## Resultado de las ejecuciones (2026-12-14, tras el rediseño de la cabecera y el panel Demo)
 
-Lo que se ejecutó, por separado.
+El propietario cambió la app (cabecera con barra de marca y modo Casa/Negocio, cara de MeFood con emoji, indicador «Reglas» en el pie, controles dentro del panel plegable «Demo»). Se actualizaron las pruebas, no la app.
 
 | Suite | Resultado | Nota |
 | --- | --- | --- |
-| `npm run test:unit` (Node) | **66 de 66** | Incluye asociación producto-condición, contexto regional (USDA nunca llega a Huevos) y catálogo |
-| `python3 -m pytest tests/py` | **81 de 81** | Contrato con procedencia, conversión recalculada, datos publicados = lista aprobada, Lambda, y el cargador (clave de la tabla, región `us-east-2`) |
-| `npm run test:e2e` | **87 de 87, en una sola ejecución completa (9,4 min)** | Incluye QA-20 (10 pruebas de disposición del indicador) y 4 pruebas de aislamiento de AWS. El servidor de pruebas sirve su propio `config.js` con `API_URL` vacía; Chrome no resuelve ningún `*.on.aws` real |
-| Medida de la escala 3D en **escritorio** (1280×800) | **No medida** | Pendiente (T-33) |
+| Node | **66 de 66** | |
+| Python | **81 de 81** | |
+| Navegador, ejecución completa **cortada** | **64 correctas, 0 fallos** | La paré a mano porque pesa. Llegó a completar `base`, `compatibilidad`, `condicion`, `dnd` e `identidad` (incluida la del HUD rediseñado) y 8 de `reglas` |
+| Navegador, ejecución dirigida | **17 de 17** (1,2 min) | Las 6 de humo, la de privacidad (que ahora abre Demo) y las 10 de QA-20 reescritas |
+| **No repetidas tras el rediseño** | **12 pruebas de `reglas.spec.js`** | Los casos restantes de QA-09, QA-10 y las de D-03 (reglas sobre el inventario). Pasaron antes del rediseño; con el rediseño no se han vuelto a ejecutar. Para hacerlo: `npx playwright test tests/e2e/reglas.spec.js` (~3 min) |
 
-Cambios en pruebas existentes, todos por decisiones aprobadas (ninguna prueba se eliminó):
-- `catalogo.test.js`: la comparación con el HTML original ahora admite **un único cambio aprobado**: la zona de Cebolla y Papa pasa a despensa. Se comprueba que son exactamente esos dos productos y que solo cambia `zone`. La prueba «se rechaza en el contrario» excluye los productos con destino alterno, que tienen su propia prueba.
-- `test_backend_y_scripts.py`: el fixture `regla()` incluye ahora los campos de procedencia del contrato nuevo.
-- `reglas.spec.js`: la regla de prueba de Aguacate declara la condición `refrigerado` (el aguacate del inventario está en el cajón frío) y el resumen de reglas aplicadas usa la clave `producto|condicion`.
-- `identidad.spec.js`: sin cambios en esta fase.
-- `tests/fixtures/index.original.html` no se tocó.
-
-Nota sobre FIFO: cambiar la duración de unos alimentos puede **reordenar el frente y el fondo** de un estante. Es el comportamiento de FIFO, no un cambio de ubicación (la zona no cambia).
+Qué cambió en las pruebas por el rediseño (la app no se tocó):
+- `helpers.js`: nueva `abrirDemo(page)`. Los controles (+1 Día, Reiniciar, Ordenar, Centrar, «Ver cómo vence») están dentro de `<details id="demo-panel">`, plegado por defecto. Solo se usa con la app actual; el HTML original los muestra siempre (`compatibilidad.spec.js` los pulsa en el original y no cambió).
+- `reglas.spec.js` (QA-20): el indicador ya no está bajo el eslogan sino en el pie del panel inferior, en la fila de «▸ Demo». Comprueba estructura, que no solape ni se corte, y que quede debajo del formulario y las fichas.
+- `identidad.spec.js`: la expresión de MeFood ahora también es un emoji accesible (`#mascot-face`: 😄 al día, 😮 por consumir, 😱 vencido). El SVG con la boca sigue en el DOM, oculto. La prueba de alturas del HUD ya no exige los límites antiguos sino las medidas actuales.
+- Medidas actuales frente al original: barra superior 64,6 → 133,3 px; panel inferior 267 → 249 px; escala de la cocina ×1,000 en pantallas estrechas y **×0,903 en 1280×800** (la cocina se dibuja un 10 % más pequeña en escritorio).
 
 ## Matriz QA
 
@@ -66,7 +65,7 @@ PASS = ejecutada con evidencia. Solo se indica PASS lo que se ejecutó.
 | QA-17 | Identidad MeFood | **PASS** | `identidad.spec.js`: sin «Fridgi» ni «Pancho», un único personaje, boca y avisos idénticos al original en los tres estados, alturas del HUD iguales. Capturas antes y después. |
 | QA-18 | Coincidencia estricta | **PASS** | Unitarias, incluida una prueba con 20 000 mutaciones aleatorias con semilla fija y una comprobación de que reintroducir el error original hace fallar 4 pruebas. |
 | QA-19 | Reglas sobre inventario existente (D-03) | **PASS** | Unitarias y `reglas.spec.js`: solo cambian los 4 campos derivados; ids, fechas, apertura, zona y cantidad intactos; valores personalizados conservados; sin coincidencia aproximada; idempotente; fuente y URL no se guardan. |
-| QA-20 | Disposición del indicador (D-02) | **PASS** | `reglas.spec.js`: a 360, 390, 430, 844×390 y 1280 px, con «Modo local» y con «Reglas: AWS», el indicador queda bajo el eslogan, sin solapar la pastilla (incluida «12 por consumir»), sin cortarse ni desbordar. Capturas en `docs/evidencia/despues/indicador-*.png` |
+| QA-20 | Disposición del indicador | **PASS** | `reglas.spec.js`: el indicador está en el pie del panel inferior, en la fila de «▸ Demo», a 360, 390, 430, 844×390 y 1280 px, con «Modo local» y con «Reglas: AWS», sin solapar la etiqueta, sin cortarse ni desbordar. Antes (hasta el rediseño) estaba bajo el eslogan |
 | QA-21 | Asociación producto + condición | **PASS** | Unitarias y `condicion.spec.js`: la cebolla del cajón recibe la regla refrigerada (60 d) y la de despensa la ambiente (30 d); sin regla de esa condición se conserva el valor local; la zona no cambia |
 | QA-22 | Contexto regional (Huevos) | **PASS** | Unitarias, Python y navegador: una regla `US`, sin jurisdicción, de otro país o de otra variante no se aplica a Huevos guardados ni nuevos; solo una regla `CO` con la variante exacta lo haría. El validador y el cargador la rechazan |
 | QA-23 | Datos publicados = lista aprobada | **PASS** | `data/reglas.json` coincide exactamente con las 14 reglas aprobadas, sin Huevos ni los 10 pendientes. Las duraciones se recalculan desde el rango original. El script regenera el archivo idéntico |

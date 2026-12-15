@@ -122,6 +122,7 @@ python3 -m http.server 4173 --bind 127.0.0.1   # abre http://127.0.0.1:4173/nego
 
 Pruebas unitarias: `node --test "tests/unit/**/*.test.js"`. El archivo `config.js` apunta a las funciones reales en AWS, que solo aceptan el sitio publicado y esa dirección local.
 
+Todas las pruebas: `npm test` (rápido, ~1 min: unitarias y 6 pruebas de humo en navegador) y `npm run test:completo` (todo, ~10 min; pesada porque dibuja WebGL por software). Las de navegador **no llaman a AWS**: usan su propio servidor con `API_URL` vacía.
 Más detalle: [arquitectura](docs/architecture.md) · [despliegue](docs/aws-deployment.md) · [privacidad](docs/privacy.md) · [pruebas](docs/testing.md)
 
 ## Licencia

@@ -201,11 +201,11 @@ Criterios de aceptación:
 **Historia:** Como usuario, veo de un vistazo si las duraciones vienen de reglas verificadas o del catálogo local.
 
 Criterios de aceptación:
-1. El indicador está justo debajo del eslogan «Tu cocina con memoria», alineado con su borde, discreto y legible.
+1. ~~El indicador está justo debajo del eslogan.~~ **Cambiado por el propietario (2026-12-14):** el indicador está en el **pie del panel inferior**, en la fila del panel plegable «Demo» (`#demo-panel > summary`), discreto y legible.
 2. Muestra «Modo local» al arrancar y mientras no haya reglas aplicadas. Muestra «Reglas: AWS» **solo después** de recibir, validar y aplicar al menos una regla.
 3. Cualquier fallo (red, tiempo agotado, HTTP distinto de 200, tipo o JSON inválido, sin reglas válidas, sin productos coincidentes) deja «Modo local». Una respuesta que llega después de los 3,5 s se ignora.
-4. A 360 px permanece debajo del eslogan, sin solapar la pastilla de estado ni desbordar, tanto con «Modo local» como con «Reglas: AWS».
-5. El HUD crece solo lo necesario. Aumento medido frente al original: barra superior +9,5 px y panel inferior +13,6 a +14,0 px. En 360, 390 y 430 px la escala de la cocina 3D no cambió (×1,000, porque a ese ancho el encuadre lo limita el ancho). **En escritorio (1280×800) el efecto sobre la escala no se ha medido todavía.** La estética y la geometría no cambian.
+4. A 360 px (y en los demás tamaños) permanece en esa fila, sin solapar «▸ Demo», sin cortarse y sin desbordar, tanto con «Modo local» como con «Reglas: AWS». Cubierto por QA-20.
+5. La cabecera rediseñada por el propietario ocupa más: barra superior 64,6 → 133,3 px y panel inferior 267 → 249 px frente al original. La escala de la cocina 3D es ×1,000 en pantallas estrechas y **×0,903 en 1280×800** (un 10 % más pequeña). La estética y la geometría de la escena no cambian. Una prueba fija esas medidas para detectar que se encoja más.
 6. Seleccionar o cerrar un alimento no cambia la altura del panel más de lo que lo hacía el original (10 px), para que la cámara no se reencuadre.
 
 ## R18. Reglas verificadas sobre el inventario existente (D-03, aprobada)

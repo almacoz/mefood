@@ -153,7 +153,7 @@ Notas: T-05 y T-06 se probaron con un DynamoDB simulado, no en AWS. T-24 y T-25 
 - [x] **T-30** Indicador «Reglas: AWS / Modo local» bajo el eslogan (D-02) y carga de reglas al arrancar sin bloquear la cocina. *Verificado:* nueve tipos de fallo, timeout con respuesta tardía y petición sin datos. *Sin verificar tras reescribirlas:* las pruebas de disposición a 360–1280 px (QA-20).
 - [x] **T-31** Reglas verificadas sobre el inventario existente (D-03): `js/inventario.js`, instantánea del catálogo, fuente y URL derivadas en el inspector, clave aparte `mefood-reglas-aplicadas-v1`. *Verificado:* 13 pruebas unitarias de regresión y pruebas de navegador con un inventario creado por el HTML original.
 - [x] **T-32** *(reglas generadas, probadas y confirmadas; ver T-38)* Revisión manual de FoodKeeper: cuando descargues `foodkeeper.json` con el navegador (fuera del repositorio), revisamos coincidencias y construimos `data/reglas.json`. La descarga no se automatiza.
-- [ ] **T-33** Medir el efecto del HUD más alto sobre la escala 3D en escritorio (1280×800) y decidir si se recupera espacio.
+- [x] **T-33** *(medido tras el rediseño del propietario)* Escala de la cocina 3D frente al original: ×1,000 en 360–430 px y en horizontal, **×0,903 en 1280×800**. Decisión tuya: si ese 10 % menos en escritorio es aceptable (restricción 10: no cambiar el diseño 3D sin revisión).
 - [ ] **T-34** Ejecutar la prueba de disposición reescrita (QA-20) y revisar las capturas `docs/evidencia/despues/indicador-*.png`.
 
 ### Estado a 2026-12-14 (noche)
@@ -195,3 +195,8 @@ Siguen pendientes: T-33 (escala 3D en escritorio sin medir), T-01 (git, sin toca
 ### Estado a 2026-12-14 (después de las confirmaciones)
 
 Esperan decisión tuya: T-41 (21 días de Huevos), T-46 (pan abierto en la nevera). Espera una fuente: T-42. Pendientes: T-33 (escala 3D en escritorio), T-47 (GitHub y Amplify), T-01 (git).
+
+### Cierre de pruebas (2026-12-14, noche)
+
+- [x] **T-48** Pruebas de navegador actualizadas al rediseño (indicador en el pie, controles en «Demo», cara con emoji). `npm test` ahora es rápido; `npm run test:completo` ejecuta todo.
+- [ ] **T-49** Repetir las 12 pruebas de `reglas.spec.js` que no se ejecutaron tras el rediseño (`npx playwright test tests/e2e/reglas.spec.js`).

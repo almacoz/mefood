@@ -94,7 +94,7 @@ test.describe('QA-03 · búsqueda y arrastre de alimentos (ratón)', () => {
     expect((await zonasDe(page, 'Pan tajado'))).toEqual(['pantry', 'pantry']);
   });
 
-  test('arrastrar «yogur» a la nevera lo guarda en la nevera', async ({ page }) => {
+  test('arrastrar «yogur» a la nevera lo guarda en la nevera', { tag: '@humo' }, async ({ page }) => {
     await arrastrar(page, 'Yogur', await puntoDe(page, 'nevera'));
     await expect(toast(page)).toHaveText('🛒 Yogur guardado en la nevera');
     expect(await zonasDe(page, 'Yogur')).toEqual(['fridge']);

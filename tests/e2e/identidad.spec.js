@@ -57,7 +57,7 @@ async function recorrerEstados(page, carpeta, nombre) {
 }
 
 test.describe('QA-17 · identidad MeFood', () => {
-  test('título, nombre y eslogan dicen MeFood; no queda Fridgi ni Pancho a la vista', async ({ page }) => {
+  test('título, nombre y eslogan dicen MeFood; no queda Fridgi ni Pancho a la vista', { tag: '@humo' }, async ({ page }) => {
     const reg = vigilar(page);
     await abrir(page);
     await expect(page).toHaveTitle(/MeFood/);
