@@ -188,7 +188,7 @@
     #toast span { display: block; background: rgba(15,23,42,.9); color: #fff; font-size: 12px; font-weight: 500; padding: 8px 16px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 
     /* Celular horizontal: paneles en una columna a la izquierda, 3D a la derecha */
-    @media (orientation: landscape) and (max-height: 540px) {
+    @media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
       #hud { display: grid; grid-template-columns: min(360px, 46vw) 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; row-gap: 6px; }
       #top-bar, #bottom-col { max-width: none; margin: 0; grid-column: 1; }
       #top-bar { grid-row: 1; }
@@ -197,7 +197,7 @@
       #bottom-col > :first-child { margin-top: auto; }
     }
 
-    @media (max-width: 600px) and (orientation: portrait) {
+    @media (max-width: 559px) {
       #bottom-col { position: relative; }
       .inspector { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); min-height: 0; }
       .glass.inspector:has(#insp-detail:not([hidden])) { background: rgba(255,255,255,.97); }
@@ -208,6 +208,12 @@
       .marca-bar .tag { display: none; }
       #mascot-message > span { display: none; }
       .lbl .nom { display: none; }   /* etiquetas compactas: el nombre sale al tocar */
+    }
+
+    /* Teclado abierto en el celular: solo queda lo necesario para escribir */
+    @media (max-width: 559px) and (max-height: 440px) {
+      #top-bar, .inspector, #labels-layer { display: none !important; }
+      #hud { justify-content: flex-end; }
     }
 
     #webgl-error { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 14px; color: #475569; }
@@ -553,7 +559,7 @@
     // Calcula la distancia para que MODEL quepa en el hueco libre entre la barra
     // superior y el panel inferior, y desplaza la proyección para centrarlo ahí.
     // Celular horizontal: los paneles pasan a una columna a la izquierda y el 3D usa el resto.
-    const sideMq = window.matchMedia('(orientation: landscape) and (max-height: 540px)');
+    const sideMq = window.matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 560px)');
 
     function computeFit(w, h) {
       const tr = els.top.getBoundingClientRect();
@@ -570,7 +576,7 @@
       const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
       const distV = (MODEL.h * h) / (2 * tanHalf * freeH);
       // Celular vertical: se recortan un poco las puertas para que el interior se vea más grande
-      const anchoModelo = window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches ? 4.1 : MODEL.w;
+      const anchoModelo = window.matchMedia('(max-width: 559px)').matches ? 4.1 : MODEL.w;
       const distH = (anchoModelo * h) / (2 * tanHalf * freeW);
       return { dist: Math.max(distV, distH, 6), offsetX: w / 2 - cx, offsetY: h / 2 - cy, lookY: MODEL.cy, toastTop: sideMq.matches ? 12 : tr.bottom + 8 };
     }
@@ -1520,14 +1526,21 @@
       down = { x: e.clientX, y: e.clientY, multi: activePointers > 0 };
       activePointers++;
     });
-    renderer.domElement.addEventListener('pointercancel', () => { activePointers = Math.max(0, activePointers - 1); });
+    // Al soltar después de girar o acercar, la cocina vuelve sola a su vista
+    function programarRegreso() {
+      if (!state.userMoved || activePointers > 0) return;
+      clearTimeout(state.focusTimer);
+      state.focusTimer = setTimeout(returnToOverview, 1200);
+    }
+    renderer.domElement.addEventListener('pointercancel', () => { activePointers = Math.max(0, activePointers - 1); programarRegreso(); });
     renderer.domElement.addEventListener('pointermove', (e) => {
       if (activePointers === 0) return;
       if (activePointers > 1 || (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6)) userTookControl();
     });
-    renderer.domElement.addEventListener('wheel', userTookControl, { passive: true });
+    renderer.domElement.addEventListener('wheel', () => { userTookControl(); programarRegreso(); }, { passive: true });
     renderer.domElement.addEventListener('pointerup', (e) => {
       activePointers = Math.max(0, activePointers - 1);
+      programarRegreso();
       if (!down || down.multi || !e.isPrimary) return;       // ignora pellizcos (zoom con dos dedos)
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
 
