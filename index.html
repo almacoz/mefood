@@ -207,6 +207,7 @@
       #add-form > button { min-height: 36px; }
       .marca-bar .tag { display: none; }
       #mascot-message > span { display: none; }
+      .lbl .nom { display: none; }   /* etiquetas compactas: el nombre sale al tocar */
     }
 
     #webgl-error { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 14px; color: #475569; }
@@ -568,7 +569,9 @@
 
       const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
       const distV = (MODEL.h * h) / (2 * tanHalf * freeH);
-      const distH = (MODEL.w * h) / (2 * tanHalf * freeW);
+      // Celular vertical: se recortan un poco las puertas para que el interior se vea más grande
+      const anchoModelo = window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches ? 4.1 : MODEL.w;
+      const distH = (anchoModelo * h) / (2 * tanHalf * freeW);
       return { dist: Math.max(distV, distH, 6), offsetX: w / 2 - cx, offsetY: h / 2 - cy, lookY: MODEL.cy, toastTop: sideMq.matches ? 12 : tr.bottom + 8 };
     }
 
@@ -1116,7 +1119,7 @@
         const countTxt = v.row === 'back' && count > 1 ? '+' + count : '';
         const sig = `${v.rep.emoji}|${v.rep.name}|${countTxt}|${timeShort(v.rep)}`;
         if (e.labelSig !== sig) {
-          const kids = [h('span', '', v.rep.emoji), h('span', '', v.rep.name)];
+          const kids = [h('span', '', v.rep.emoji), h('span', 'nom', v.rep.name)];
           if (countTxt) kids.push(h('span', 'tag3d', countTxt));
           kids.push(h('span', 'dim', '· ' + timeShort(v.rep)));
           e.chip.replaceChildren(...kids);
